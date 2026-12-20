@@ -8,7 +8,7 @@
 import { test, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { createNetatmoClient } from '../../src/netatmo/client.js';
+import { createNetatmoClient, describeApiError } from '../../src/netatmo/client.js';
 import { startFakeNetatmo } from '../helpers/fakeNetatmo.js';
 
 let netatmo;
@@ -167,4 +167,41 @@ test('the legacy device lists degrade to [] on a non-ok status', async () => {
   assert.deepEqual(await client.getStationsData(), []);
   assert.deepEqual(await client.getHomeCoachsData(), []);
   assert.equal(refreshCalls, 0);
+});
+
+test('a refused request carries the reason Netatmo gives in its message (forum: room off refused)', async () => {
+  netatmo.state.failSetpointWith = {
+    status: 400,
+    body: { error: { code: 21, message: 'Invalid mode' } },
+  };
+  await assert.rejects(
+    client.setRoomThermpoint({ homeId: 'home-1', roomId: 'room-1', mode: 'off' }),
+    (err) =>
+      err.message === 'Netatmo API /api/setroomthermpoint answered 400: Invalid mode (code 21)' &&
+      err.status === 400 &&
+      err.body?.error?.code === 21,
+  );
+});
+
+test('a refusal without a readable reason keeps the bare status', async () => {
+  netatmo.state.failSetpointWith = { status: 400, body: {} };
+  await assert.rejects(
+    client.setRoomThermpoint({ homeId: 'home-1', roomId: 'room-1', temp: 21 }),
+    (err) => err.message === 'Netatmo API /api/setroomthermpoint answered 400',
+  );
+});
+
+test('describeApiError: message and code, either alone, a string, nothing, a long text', () => {
+  assert.equal(
+    describeApiError({ error: { code: 21, message: ' Invalid mode ' } }),
+    'Invalid mode (code 21)',
+  );
+  assert.equal(describeApiError({ error: { message: 'Invalid mode' } }), 'Invalid mode');
+  assert.equal(describeApiError({ error: { code: 21 } }), 'code 21');
+  assert.equal(describeApiError({ error: 'invalid_request' }), 'invalid_request');
+  assert.equal(describeApiError({}), '');
+  assert.equal(describeApiError(undefined), '');
+  assert.equal(describeApiError({ error: {} }), '');
+  const long = describeApiError({ error: 'x'.repeat(500) });
+  assert.equal(long, `${'x'.repeat(200)}…`);
 });
