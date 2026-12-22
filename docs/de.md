@@ -372,6 +372,16 @@ Thermostat-Dienst halten ihn für eine manuelle Abweichung. Meldet Netatmo nach
 Aktualisierung. Ein in der Netatmo-App geänderter Sollwert, Modus oder Zeitplan
 wird mit den Gladys-Plus-Webhooks genauso erneut gelesen.
 
+Um eine unerwartete manuelle Abweichung zu verstehen (zum Beispiel ein Raum,
+der auf seiner Nachttemperatur geblieben ist), protokolliert die Integration
+jede Änderung des Sollwerts, den Netatmo für einen Raum meldet: den neuen und
+den alten Wert, den Modus und den Zeitpunkt, zu dem er laut Netatmo gesetzt
+wurde, zum Beispiel `Room "Schlafzimmer" (…) setpoint reported by Netatmo: 17
+-> 18 °C, mode manual, set at 2026-12-22T04:45:06Z`. Meldet Netatmo erneut
+einen Sollwert, der **vor** dem zuletzt gemeldeten gesetzt wurde, ist die Zeile
+eine Warnung, die das sagt. Der Bericht **Gerätediagnose** eines Thermostats
+oder Ventils zeigt auch den Netatmo-Eintrag seines Raums.
+
 Noch zwei Dinge:
 
 - ein in der Netatmo-App **ausgeschalteter** Raum wird von Gladys beim nächsten

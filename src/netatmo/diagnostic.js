@@ -624,6 +624,12 @@ function moduleLines(ctx, modules, id) {
     if (entry.errors) {
       lines.push(`  homestatus errors: ${redactedJson(entry.errors)}`);
     }
+    // The room of a heated module (forum: the setpoint, its mode and when
+    // Netatmo says it was set — therm_setpoint_start_time — live on the
+    // room, not on the module).
+    if (entry.rawDevice?.room?.id) {
+      lines.push(`  room (homesdata + homestatus): ${redactedJson(entry.rawDevice.room)}`);
+    }
   } else if (entry.rawDevice) {
     const legacy = Object.fromEntries(
       Object.entries(entry.rawDevice).filter(([key]) => !INTERNAL_KEYS.has(key)),

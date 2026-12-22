@@ -10,6 +10,19 @@ the notes of the version's GitHub Release.
 
 ## [Unreleased]
 
+### Added
+
+- **The setpoint Netatmo reports for each heated room is traced in the logs**
+  (forum report: every room left at its night temperature one morning, with no
+  way to tell why). Each change logs one line with the new and the old
+  setpoint, the mode and when Netatmo says it was set
+  (`therm_setpoint_start_time`), for every load (the regular cycle, the
+  re-reads after a command, the refreshes after a webhook). A setpoint set
+  BEFORE the one reported last — an older value reported again, which the
+  Gladys Thermostat service may take for a manual override — is logged as a
+  warning. The **Device diagnostic** report of a thermostat or valve also shows
+  the Netatmo entry of its room. Nothing published changes.
+
 ### Changed
 
 - A room setpoint sent from Gladys is re-read 3, 10 and 30 seconds after

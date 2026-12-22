@@ -372,6 +372,16 @@ encore une autre consigne après 30 secondes, c'est elle qui s'affiche au
 rafraîchissement suivant. Une consigne, un mode ou un planning changé depuis
 l'application Netatmo est relu de la même façon avec les webhooks Gladys Plus.
 
+Pour comprendre une dérogation inattendue (une pièce restée à sa température
+de nuit, par exemple), les logs de l'intégration indiquent chaque changement de
+la consigne que Netatmo rapporte pour une pièce : la nouvelle et l'ancienne
+valeur, le mode et l'heure à laquelle Netatmo dit l'avoir réglée, par exemple
+`Room "Chambre" (…) setpoint reported by Netatmo: 17 -> 18 °C, mode manual, set
+at 2026-12-22T04:45:06Z`. Si Netatmo rapporte de nouveau une consigne réglée
+**avant** celle rapportée en dernier, la ligne est un avertissement qui le dit.
+Le rapport **Diagnostic d'un appareil** d'un thermostat ou d'une vanne montre
+aussi l'entrée Netatmo de sa pièce.
+
 Deux choses encore :
 
 - une pièce **éteinte** depuis l'application Netatmo est rallumée par Gladys à
