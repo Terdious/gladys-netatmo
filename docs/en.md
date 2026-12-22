@@ -347,7 +347,7 @@ To understand an unexpected manual hold (a room left at its night temperature,
 for example), the integration logs every change of the setpoint Netatmo reports
 for a room: the new and the old value, the mode and when Netatmo says it was
 set, for example `Room "Bedroom" (…) setpoint reported by Netatmo: 17 -> 18 °C,
-mode manual, set at 2026-12-22T04:45:06Z`. When Netatmo reports again a setpoint
+mode manual, set at 2026-12-22T04:45:06Z`. When Netatmo reports again a manual setpoint
 set **before** the one it reported last, the line is a warning that says so.
 The **Device diagnostic** report of a thermostat or valve also shows the
 Netatmo entry of its room.

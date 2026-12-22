@@ -377,7 +377,7 @@ de nuit, par exemple), les logs de l'intégration indiquent chaque changement de
 la consigne que Netatmo rapporte pour une pièce : la nouvelle et l'ancienne
 valeur, le mode et l'heure à laquelle Netatmo dit l'avoir réglée, par exemple
 `Room "Chambre" (…) setpoint reported by Netatmo: 17 -> 18 °C, mode manual, set
-at 2026-12-22T04:45:06Z`. Si Netatmo rapporte de nouveau une consigne réglée
+at 2026-12-22T04:45:06Z`. Si Netatmo rapporte de nouveau une consigne manuelle réglée
 **avant** celle rapportée en dernier, la ligne est un avertissement qui le dit.
 Le rapport **Diagnostic d'un appareil** d'un thermostat ou d'une vanne montre
 aussi l'entrée Netatmo de sa pièce.

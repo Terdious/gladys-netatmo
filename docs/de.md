@@ -378,7 +378,7 @@ jede Änderung des Sollwerts, den Netatmo für einen Raum meldet: den neuen und
 den alten Wert, den Modus und den Zeitpunkt, zu dem er laut Netatmo gesetzt
 wurde, zum Beispiel `Room "Schlafzimmer" (…) setpoint reported by Netatmo: 17
 -> 18 °C, mode manual, set at 2026-12-22T04:45:06Z`. Meldet Netatmo erneut
-einen Sollwert, der **vor** dem zuletzt gemeldeten gesetzt wurde, ist die Zeile
+einen manuellen Sollwert, der **vor** dem zuletzt gemeldeten gesetzt wurde, ist die Zeile
 eine Warnung, die das sagt. Der Bericht **Gerätediagnose** eines Thermostats
 oder Ventils zeigt auch den Netatmo-Eintrag seines Raums.
 

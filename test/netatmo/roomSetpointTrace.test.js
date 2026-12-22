@@ -2,8 +2,8 @@
 // Unit tests of the room setpoint trace (forum: a room left at its night
 // temperature, an older setpoint possibly reported again after a command):
 // one line per change, the first report as a debug reference, a room with
-// several modules traced once, an older setting time flagged, and the
-// telemetry tracing every load.
+// several modules traced once, an older manual setting time flagged (not a
+// return to the schedule), and the telemetry tracing every load.
 // -----------------------------------------------------------------------------
 
 import { test } from 'node:test';
@@ -92,6 +92,29 @@ test('an older setpoint reported again after a newer one is flagged', () => {
   );
 });
 
+test('a return to the schedule with an older setting time is an info line, not a warning', () => {
+  const { lines, logger } = recorder();
+  const trace = createRoomSetpointTrace({ logger });
+  trace.observe([
+    valve('valve-1', {
+      therm_setpoint_temperature: 18,
+      therm_setpoint_mode: 'manual',
+      therm_setpoint_start_time: MORNING,
+    }),
+  ]);
+  // The schedule's slot began before the manual setpoint (review of #95).
+  trace.observe([
+    valve('valve-1', {
+      therm_setpoint_temperature: 17,
+      therm_setpoint_mode: 'home',
+      therm_setpoint_start_time: EVENING,
+    }),
+  ]);
+  assert.deepEqual(lines.warn, []);
+  assert.equal(lines.info.length, 1);
+  assert.match(lines.info[0], /18 -> 17 °C, mode home, set at 2026-12-21T19:45:02Z/);
+});
+
 test('the same setpoint set again (new setting time) is a change; no time is not "older"', () => {
   const { lines, logger } = recorder();
   const trace = createRoomSetpointTrace({ logger });
@@ -140,10 +163,7 @@ test('one line per room, per home; modules without a room or setpoint and other 
   assert.equal(lines.debug.length, 2);
   trace.observe(load(18));
   assert.equal(lines.info.length, 2);
-  trace.forget();
-  trace.observe(load(19));
-  assert.equal(lines.info.length, 2);
-  assert.equal(lines.debug.length, 4);
+  assert.equal(lines.debug.length, 2);
   trace.observe(undefined);
 });
 

@@ -17,7 +17,7 @@ the notes of the version's GitHub Release.
   way to tell why). Each change logs one line with the new and the old
   setpoint, the mode and when Netatmo says it was set
   (`therm_setpoint_start_time`), for every load (the regular cycle, the
-  re-reads after a command, the refreshes after a webhook). A setpoint set
+  re-reads after a command, the refreshes after a webhook). A manual setpoint set
   BEFORE the one reported last — an older value reported again, which the
   Gladys Thermostat service may take for a manual override — is logged as a
   warning. The **Device diagnostic** report of a thermostat or valve also shows

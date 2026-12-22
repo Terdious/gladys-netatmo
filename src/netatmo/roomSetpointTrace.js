@@ -19,7 +19,7 @@
 
 import { createLogger } from '@gladysassistant/integration-sdk';
 
-import { HEATED_ROOM_MODULE_TYPES } from './constants.js';
+import { HEATED_ROOM_MODULE_TYPES, NETATMO_SETPOINT_MODES } from './constants.js';
 
 const defaultLogger = createLogger({ name: 'netatmo-room-setpoint-trace' });
 
@@ -62,7 +62,7 @@ function describe(report) {
  * Create the trace.
  * @param {object} [deps] dependencies
  * @param {object} [deps.logger] logger (tests)
- * @returns {{observe: (rawDevices: Array) => void, forget: () => void}} the trace
+ * @returns {{observe: (rawDevices: Array) => void}} the trace
  */
 export function createRoomSetpointTrace({ logger = defaultLogger } = {}) {
   // Last report per room, by `homeId:roomId`.
@@ -105,8 +105,14 @@ export function createRoomSetpointTrace({ logger = defaultLogger } = {}) {
       ) {
         continue;
       }
+      // Only a manual setpoint can be an older value reported again: a room
+      // back on its schedule (`home`, the home's `away` / `hg`...) reports the
+      // start of its slot, which may well precede the manual setpoint it ends.
       const older =
-        previous.start !== undefined && report.start !== undefined && report.start < previous.start;
+        report.mode === NETATMO_SETPOINT_MODES.MANUAL &&
+        previous.start !== undefined &&
+        report.start !== undefined &&
+        report.start < previous.start;
       const line =
         `${label} setpoint reported by Netatmo: ${previous.temperature} -> ${describe(report)}` +
         ` (was ${describe(previous)})`;
@@ -120,10 +126,5 @@ export function createRoomSetpointTrace({ logger = defaultLogger } = {}) {
     }
   }
 
-  /** Forget every room (reconnection: the next report is a reference again). */
-  function forget() {
-    lastReports.clear();
-  }
-
-  return { observe, forget };
+  return { observe };
 }
