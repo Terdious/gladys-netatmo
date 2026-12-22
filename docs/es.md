@@ -372,6 +372,16 @@ siguiente actualización. Una consigna, un modo o una programación cambiados
 desde la aplicación Netatmo se vuelven a leer de la misma forma con los webhooks
 de Gladys Plus.
 
+Para entender una derogación manual inesperada (una habitación que se quedó en
+su temperatura de noche, por ejemplo), los logs de la integración indican cada
+cambio de la consigna que Netatmo informa para una habitación: el valor nuevo y
+el anterior, el modo y la hora en la que Netatmo dice haberla fijado, por
+ejemplo `Room "Dormitorio" (…) setpoint reported by Netatmo: 17 -> 18 °C, mode
+manual, set at 2026-12-22T04:45:06Z`. Si Netatmo vuelve a informar una consigna
+manual fijada **antes** que la informada en último lugar, la línea es una advertencia
+que lo indica. El informe **Diagnóstico de un dispositivo** de un termostato o
+de una válvula muestra también la entrada Netatmo de su habitación.
+
 Dos cosas más:
 
 - una habitación **apagada** desde la aplicación Netatmo vuelve a encenderla
