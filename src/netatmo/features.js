@@ -709,7 +709,7 @@ export function buildFeatureHealthLevel(name, externalId) {
   });
 }
 
-// --- Roller shutters (Bubendorff / iDiamant, issue #34) ---------------------
+// --- Roller shutters (Bubendorff / iDiamant, issue #34; Legrand, issue #60) --
 
 // Open / close / stop command (Gladys COVER_STATE: CLOSE -1, STOP 0, OPEN 1),
 // sent as an /api/setstate target_position (0 / -1 / 100).

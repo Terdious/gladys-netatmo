@@ -29,6 +29,7 @@ import {
   LEGRAND_POWER_SUFFIX,
   LEGRAND_LIGHT_TYPES,
   LEGRAND_SWITCH_TYPES,
+  LEGRAND_SHUTTER_TYPES,
 } from './constants.js';
 import { healthIndexToAqi, healthIndexToLevel } from './deviceMapping.js';
 
@@ -234,6 +235,11 @@ const LEGRAND_LIGHT_MAPPING = {
       ? brightness
       : undefined;
   },
+  [LEGRAND_POWER_SUFFIX]: (deviceNetatmo) => finiteNumber(deviceNetatmo.power),
+};
+const LEGRAND_SHUTTER_MAPPING = {
+  state: shutterState,
+  position: shutterPosition,
   [LEGRAND_POWER_SUFFIX]: (deviceNetatmo) => finiteNumber(deviceNetatmo.power),
 };
 
@@ -466,4 +472,5 @@ export const UPDATE_MAPPINGS = {
   [VIRTUAL_DEVICE_TYPE.KNOWN_PERSONS]: knownPersonsMapping,
   ...Object.fromEntries(LEGRAND_LIGHT_TYPES.map((type) => [type, LEGRAND_LIGHT_MAPPING])),
   ...Object.fromEntries(LEGRAND_SWITCH_TYPES.map((type) => [type, LEGRAND_SWITCH_MAPPING])),
+  ...Object.fromEntries(LEGRAND_SHUTTER_TYPES.map((type) => [type, LEGRAND_SHUTTER_MAPPING])),
 };

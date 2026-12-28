@@ -920,7 +920,7 @@ an einem **Home + Control**-Gateway laufen über dieselbe Netatmo-API
 > Assistant genutzten Bibliothek). Wenn etwas falsch aussieht, sende eine
 > Diagnose (siehe unten).
 
-Jedes Beleuchtungsmodul, jede Steckdose und jedes Relais wird zu **einem
+Jedes Beleuchtungsmodul, jede Steckdose, jedes Relais und jeder Rollladen wird zu **einem
 Gerät**, benannt wie in der Netatmo-App:
 
 | Module                                                      | Netatmo-Typen                         | Funktionen in Gladys                                        |
@@ -929,6 +929,7 @@ Gerät**, benannt wie in der Netatmo-App:
 | Dimmer                                                      | `NLF`, `NLFN`, `NLFE`, `NLUF`, `NLUO` | **Licht ein / aus**, **Helligkeit** (0-100 %), Leistung (W) |
 | Steckdosen                                                  | `NLP`, `NLPM`, `NLPBS`, `NLC`, `NLUP` | **Schalter ein / aus**, Leistung (W)                        |
 | Relais                                                      | `NLUI`, `NLPO`, `NLPT`, `NLPD`        | **Schalter ein / aus**, Leistung (W)                        |
+| Rollläden                                                   | `NLV`, `NLLV`, `NLLM`                 | **öffnen / schließen / stopp**, **Position** (0-100 %)      |
 | Gateway                                                     | `NLG`, `NLGS`                         | kein Gerät: Alle Befehle seiner Module laufen darüber       |
 
 (`NLUI` Unterputzschalter, `NLPO` Schütz, `NLPT` Stromstoßschalter, `NLPD`
@@ -949,6 +950,10 @@ potenzialfreier Kontakt.)
   bevor du es erstellst.
 - **Doppelschalter** (`NLIS`): Jeder Kanal ist ein eigenes Licht; der Schalter
   selbst ist kein Gerät.
+- **Rollläden** funktionieren wie die von Bubendorff: Gladys liest die Position
+  etwa 30 Sekunden nach einem Befehl erneut, wenn der Motor steht. Ob jedes
+  Modell eine Zwischenposition annimmt, wurde noch nicht an echter Hardware
+  geprüft.
 - **Schütz** (`NLPO`): nur ein / aus; sein `contactor_mode` wird noch nicht
   angezeigt.
 - **Badge nicht erreichbar:** Ein Modul, das Netatmo als offline meldet, oder
@@ -967,7 +972,7 @@ potenzialfreier Kontakt.)
 
 ### Noch nicht unterstützt
 
-Rollläden (`NLV`, `NLLV`, `NLLM`), Energiezähler (Ecocompteur `NLE`, `NLPC`,
+Energiezähler (Ecocompteur `NLE`, `NLPC`,
 `NLY`, Lastabwurf `NLPS`), Funkschalter und Fernbedienungen (`NLT`, `NLD`,
 `NLDD`, `NLAS`, `NLAO`, `NLDP`), Lüftung (`NLLF`) und Garagentor (`NLJ`) sind
 die nächsten Schritte von

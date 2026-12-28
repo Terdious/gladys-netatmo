@@ -920,7 +920,7 @@ par défaut) et enregistrez.
 > par Home Assistant). Si quelque chose semble faux, envoyez un diagnostic
 > (ci-dessous).
 
-Chaque module d'éclairage, prise ou relais devient **un appareil**, au nom
+Chaque module d'éclairage, prise, relais ou volet roulant devient **un appareil**, au nom
 qu'il porte dans l'application Netatmo :
 
 | Modules                                                           | Types Netatmo                         | Fonctionnalités dans Gladys                                            |
@@ -929,6 +929,7 @@ qu'il porte dans l'application Netatmo :
 | Variateurs                                                        | `NLF`, `NLFN`, `NLFE`, `NLUF`, `NLUO` | **éclairage allumé / éteint**, **luminosité** (0-100 %), puissance (W) |
 | Prises                                                            | `NLP`, `NLPM`, `NLPBS`, `NLC`, `NLUP` | **interrupteur marche / arrêt**, puissance (W)                         |
 | Relais                                                            | `NLUI`, `NLPO`, `NLPT`, `NLPD`        | **interrupteur marche / arrêt**, puissance (W)                         |
+| Volets roulants                                                   | `NLV`, `NLLV`, `NLLM`                 | **ouvrir / fermer / stop**, **position** (0-100 %)                     |
 | Passerelle                                                        | `NLG`, `NLGS`                         | pas un appareil : toutes les commandes de ses modules passent par elle |
 
 (`NLUI` interrupteur encastré, `NLPO` contacteur, `NLPT` télérupteur, `NLPD`
@@ -948,6 +949,10 @@ contact sec.)
   ni puissance : relancez la découverte une fois revenu, avant de le créer.
 - **Double interrupteur** (`NLIS`) : chaque voie est un éclairage à part ;
   l'interrupteur lui-même n'est pas un appareil.
+- **Volets roulants :** ils fonctionnent comme les volets Bubendorff. Gladys
+  relit la position environ 30 secondes après une commande, une fois le moteur
+  arrêté. Il reste à vérifier sur du matériel réel que tous les modèles
+  acceptent une position intermédiaire.
 - **Contacteur** (`NLPO`) : marche / arrêt seulement ; son `contactor_mode`
   n'est pas encore exposé.
 - **Badge injoignable :** un module que Netatmo signale hors ligne, ou derrière
@@ -965,7 +970,7 @@ contact sec.)
 
 ### Pas encore pris en charge
 
-Les volets roulants (`NLV`, `NLLV`, `NLLM`), les compteurs d'énergie
+Les compteurs d'énergie
 (Ecocompteur `NLE`, `NLPC`, `NLY`, délesteur `NLPS`), les commandes sans fil
 (`NLT`, `NLD`, `NLDD`, `NLAS`, `NLAO`, `NLDP`), la ventilation (`NLLF`) et la
 porte de garage (`NLJ`) sont les prochaines étapes de
