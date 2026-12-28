@@ -33,6 +33,8 @@ the notes of the version's GitHub Release.
   of its home alone. Refreshes caused by a stream of events are spaced: at least
   10 seconds apart, a minute for temperature, boiler and shutter motor reports.
 
+## [2.6.4] - 2026-12-28
+
 ### Changed
 
 - A room setpoint sent from Gladys is re-read 3, 10 and 30 seconds after
@@ -642,7 +644,8 @@ the notes of the version's GitHub Release.
 - First stable release: OAuth2 connection, Weather and Energy devices,
   thermostat setpoint, cameras (image, monitoring, live stream).
 
-[Unreleased]: https://github.com/Terdious/gladys-netatmo/compare/v2.6.3...HEAD
+[Unreleased]: https://github.com/Terdious/gladys-netatmo/compare/v2.6.4...HEAD
+[2.6.4]: https://github.com/Terdious/gladys-netatmo/compare/v2.6.3...v2.6.4
 [2.6.3]: https://github.com/Terdious/gladys-netatmo/compare/v2.6.2...v2.6.3
 [2.6.2]: https://github.com/Terdious/gladys-netatmo/compare/v2.6.1...v2.6.2
 [2.6.1]: https://github.com/Terdious/gladys-netatmo/compare/v2.6.0...v2.6.1
