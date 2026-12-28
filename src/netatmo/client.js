@@ -35,12 +35,15 @@ const MAX_ERROR_DETAIL_LENGTH = 200;
  * `Invalid mode (code 21)` from `{"error": {"code": 21, "message": "Invalid
  * mode"}}`. Without it a refusal read "answered 400" only, in the logs and in
  * the Gladys UI, and the cause could not be told apart (forum: a room switched
- * off from Gladys, refused by Netatmo).
+ * off from Gladys, refused by Netatmo). The webhooks/v1 endpoint puts its
+ * `code` and `message` at the top level, the token endpoint may answer a plain
+ * string (`{"error": "invalid_grant"}`). Always on one line: one log line per
+ * error.
  * @param {object} body parsed answer (`{}` when it was not JSON)
  * @returns {string} the reason, '' when Netatmo gave none
  */
 export function describeApiError(body) {
-  const error = body?.error;
+  const error = body?.error ?? { code: body?.code, message: body?.message };
   let detail = '';
   if (typeof error === 'string') {
     detail = error;
@@ -55,7 +58,7 @@ export function describeApiError(body) {
       detail = `code ${code}`;
     }
   }
-  detail = detail.trim();
+  detail = detail.replace(/\s+/g, ' ').trim();
   return detail.length > MAX_ERROR_DETAIL_LENGTH
     ? `${detail.slice(0, MAX_ERROR_DETAIL_LENGTH)}…`
     : detail;
