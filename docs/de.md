@@ -143,7 +143,17 @@ Außenkameras fest. Senke sie, wenn der Livestream ruckelt oder langsam
 startet, vor allem aus der Ferne über Gladys Plus.
 
 Die Werte werden alle **2 Minuten** aktualisiert (Ratenbegrenzung von
-Netatmo), mit den Gladys-Plus-Webhooks in wenigen Sekunden.
+Netatmo), mit den Gladys-Plus-Webhooks in wenigen Sekunden. Um
+Netatmo-Anfragen zu sparen, wird seltener gelesen, was sich langsam ändert:
+
+- alle **10 Minuten**: die Werte, die nur der Wetterdienst liefert (Minimum und
+  Maximum des Tages), der Home Coach sowie Batterie und eigene Temperatur des
+  Thermostats — Netatmo selbst erhält die Messwerte einer Station nur etwa alle
+  10 Minuten;
+- alle **30 Minuten**: Namen, Räume und Heizpläne.
+
+Ein Scan im Tab **Entdecken** oder das Speichern der Konfiguration liest alles
+sofort neu.
 
 ---
 
@@ -1091,6 +1101,12 @@ verschiebt nur, was noch übrig ist.
   Werte mehr erhalten. Nichts zu tun: Beides verschwindet von selbst bei der
   ersten vollständigen Aktualisierung. Hält es an, nennen die **Logs** der
   Integration die ausfallende API.
+- **Status „Netatmo lehnt vorerst weitere Anfragen ab“:** Dein Konto hat die
+  Zahl der Anfragen erreicht, die Netatmo pro Stunde erlaubt. Die Aktualisierung
+  pausiert (15 Minuten, sofern Netatmo nichts anderes angibt, höchstens eine
+  Stunde) und läuft dann von selbst weiter; Befehle werden weiterhin gesendet.
+  Die **Gerätediagnose** zeigt die Anfragen der letzten Stunde. Andere Programme,
+  die dieselbe Netatmo-Anwendung nutzen, zählen mit.
 - **Ein Kamerawert oder ein Überwachungsbefehl schlägt einmal mit einer Meldung
   „erneut verbinden“ fehl:** Deiner Netatmo-Autorisierung fehlt die
   Kamera-Berechtigung — verbinde dein Konto erneut.

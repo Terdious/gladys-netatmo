@@ -28,7 +28,7 @@ import { createNetatmoOAuth, NotConnectedError } from './src/netatmo/oauth.js';
 import { createNetatmoClient } from './src/netatmo/client.js';
 import { createTelemetry } from './src/netatmo/telemetry.js';
 import { createWebhooks } from './src/netatmo/webhooks.js';
-import { createEvents, isEnergyEvent } from './src/netatmo/events.js';
+import { createEvents, refreshNeedOf } from './src/netatmo/events.js';
 import { createEventsPoll } from './src/netatmo/eventsPoll.js';
 import { createWebRtc } from './src/netatmo/webrtc.js';
 import { setDeviceValue } from './src/netatmo/setValue.js';
@@ -151,14 +151,14 @@ export function setupIntegration(
     },
   });
   // Gladys Plus webhooks (issue #5): a relayed event triggers an immediate
-  // telemetry refresh (doctrine "trigger, not data"). Degrades to poll only
+  // refresh of its home (doctrine "trigger, not data"). Degrades to poll only
   // when Gladys Plus is not linked. The refresh starts from a FRESH load: a
   // cycle in flight or a load still in the burst cache predates the event and
   // would miss its new state (a known person arriving, issue #57).
   const webhooks = createWebhooks({
     gladys,
     client,
-    refresh: () => telemetry.refreshNow(config),
+    refresh: (what) => telemetry.refreshForEvents(config, what),
   });
 
   // Tokens wiped after the 24h grace window: ask the user to reconnect.
@@ -410,13 +410,19 @@ export function setupIntegration(
       }
     }
     await events.handleWebhook(request?.body);
+    const need = refreshNeedOf(request?.body);
     // A setpoint, mode or schedule change: homestatus reports it only once
     // the relay reached the thermostat, often after the debounced refresh.
-    if (isEnergyEvent(request?.body)) {
-      telemetry.scheduleThermostatRefreshes(config, 'energy');
+    if (need.energy) {
+      telemetry.scheduleThermostatRefreshes(config, `energy:${need.homeId ?? 'all'}`, {
+        homeId: need.homeId,
+        topology: need.topology,
+      });
       return;
     }
-    webhooks.handleEvent();
+    if (need.state || need.snapshots) {
+      webhooks.handleEvent(need);
+    }
   });
   // The Gladys Plus availability changed (Plus linked/unlinked, key changed):
   // re-register the fresh URL at Netatmo, or degrade to poll only.
@@ -439,6 +445,7 @@ export function setupIntegration(
         webhooks,
         webhookHistory,
         eventsPoll,
+        client,
         getConfig: () => config,
       },
       fields,

@@ -3,8 +3,10 @@
 //
 // The core service refreshes ALL devices with one batched load every 120s
 // (`pollRefreshingValues`); this engine keeps that design — devices are
-// created with should_poll:false and the whole account costs 3-4 API calls
-// per cycle, which matters against the Netatmo rate limits. Bursty callers
+// created with should_poll:false. Each API endpoint has its own pace
+// (src/netatmo/pacedReads.js, issue #89): a cycle reads homestatus, the others
+// every 10 to 30 minutes, which matters against the Netatmo rate limits. A
+// load stays complete all the same, from the last answers. Bursty callers
 // (config save = connection sync + discovery re-publish, scan spam) share ONE
 // account load through a short-TTL single-flight cache.
 //
@@ -25,8 +27,13 @@
 //     marks the devices it leaves without fresh values as degraded (badge
 //     tooltip) and reports it through `onDegradedChange` (connection status
 //     message) — until the first complete load (issue #33);
-//   - every cycle ends with the getevents poll (src/netatmo/eventsPoll.js):
-//     the momentary detections when the webhooks deliver nothing;
+//   - every regular cycle ends with the getevents poll
+//     (src/netatmo/eventsPoll.js): the momentary detections when the webhooks
+//     deliver nothing;
+//   - a webhook event only reads the homestatus of its home again
+//     (`refreshForEvents`), or only the camera snapshots after a detection;
+//   - Netatmo refusing calls for its usage limit pauses the reads (client.js),
+//     with its own degraded message until a load goes through again;
 //   - a room setpoint command or an Energy webhook event re-reads the account
 //     on a short ladder (3 s, 10 s, 30 s): the relay reaches the thermostat
 //     after the cloud acknowledged, and a commanded setpoint is never
@@ -54,6 +61,7 @@ import {
   SUPPORTED_CATEGORY_TYPE,
   DEGRADED_AFTER_FAILED_LOADS,
   DEGRADED_MESSAGES,
+  PACED_READS,
 } from './constants.js';
 import { loadAccount, netatmoId } from './discovery.js';
 import { convertDevice } from './convert.js';
@@ -61,6 +69,7 @@ import { UPDATE_MAPPINGS } from './updateMappings.js';
 import { readValues } from './deviceMapping.js';
 import { createCameraImages, buildLiveUrl } from './camera.js';
 import { createBticinoDiagnostic } from './bticino.js';
+import { createPacedReads } from './pacedReads.js';
 
 const logger = createLogger({ name: 'netatmo-telemetry' });
 
@@ -105,9 +114,11 @@ function withTimeout(promise, ms, message) {
  * @param {object} [deps.webRtc] WebRTC relay (src/netatmo/webrtc.js): the
  *   stream-protocol param of the WebRTC cameras in the discovery (issue #70)
  * @param {object} [deps.eventsPoll] getevents poll (src/netatmo/eventsPoll.js),
- *   run at the end of every cycle; its `events` family joins the health
+ *   run at the end of every regular cycle; its `events` family joins the health
  * @param {number[]} [deps.thermostatRefreshDelaysMs] re-read ladder after a
  *   setpoint command or an Energy event (tests)
+ * @param {object} [deps.pacing] pace of the API reads (tests), see
+ *   createPacedReads: `{intervals, homeStatusMinAgeMs}`
  */
 export function createTelemetry({
   gladys,
@@ -121,11 +132,15 @@ export function createTelemetry({
   webRtc = null,
   eventsPoll = null,
   thermostatRefreshDelaysMs = THERMOSTAT_REFRESH_DELAYS_MS,
+  pacing = {},
 }) {
+  const reads = createPacedReads({ client, now, ...pacing });
   // Last published value per feature external_id: {state, at}.
   const published = new Map();
   let refreshTimer = null;
   let refreshInFlight = null;
+  // The refresh waiting for the one in flight, shared by its callers.
+  let queuedRefresh = null;
   // Pending one-shot refreshes, by key: a shutter command (30 s) and a
   // Legrand command (2 s) each keep their own timer.
   const delayedRefreshTimers = new Map();
@@ -192,9 +207,11 @@ export function createTelemetry({
    * Load the account, sharing one in-flight/recent load between bursty
    * callers (config save = sync + discovery, scan bursts).
    * @param {object} config normalized integration config
+   * @param {{homeIds?: string[]|null, fresh?: boolean}} [scope] what to read
+   *   again (see pacedReads.js forLoad)
    * @returns {Promise<{devices: Array, partial: boolean}>} raw devices + flag
    */
-  function loadAccountCached(config) {
+  function loadAccountCached(config, scope) {
     const key = loadCacheKey(config);
     if (lastLoadKey !== null && lastLoadKey !== key) {
       // Another set of families: the outage memory of the previous one no
@@ -204,10 +221,10 @@ export function createTelemetry({
       lastSuccessAt.clear();
     }
     lastLoadKey = key;
-    if (loadCache && loadCache.key === key && now() - loadCache.at < loadTtlMs) {
+    if (hasRecentLoad(key)) {
       return loadCache.promise;
     }
-    const promise = loadAccount(client, config).then((result) => {
+    const promise = loadAccount(reads.forLoad(scope), config).then((result) => {
       afterLoad(result, config);
       notifyOnChange('heating', heatingSignature());
       notifyOnChange('weather', weatherSignature());
@@ -222,6 +239,24 @@ export function createTelemetry({
       }
     });
     return promise;
+  }
+
+  /** Whether the burst cache answers for this set of families. */
+  function hasRecentLoad(key) {
+    return Boolean(loadCache) && loadCache.key === key && now() - loadCache.at < loadTtlMs;
+  }
+
+  /**
+   * A load reading EVERY endpoint again, for what the user asks to see now (a
+   * scan, the diagnostic) — unless a load that did just ran. A cycle or an
+   * event reads only a part: a new device would be missing from it.
+   */
+  function loadWholeAccount(config) {
+    if (!hasRecentLoad(loadCacheKey(config)) || !reads.areRecent(loadTtlMs)) {
+      reads.invalidate();
+      loadCache = null;
+    }
+    return loadAccountCached(config);
   }
 
   // Last "devices not supported" count: logged at info only when it changes.
@@ -249,7 +284,9 @@ export function createTelemetry({
     }
     const families = degradedFamilies();
     let message = null;
-    if (families.length > 0) {
+    if (failed.length > 0 && client.isRateLimited?.()) {
+      message = DEGRADED_MESSAGES.RATE_LIMITED; // known at once, no hiccup
+    } else if (families.length > 0) {
       message =
         families.length === 1 && families[0] === 'weather'
           ? DEGRADED_MESSAGES.WEATHER
@@ -257,7 +294,9 @@ export function createTelemetry({
     }
     if (message !== degradedMessage) {
       degradedMessage = message;
-      if (message) {
+      if (message === DEGRADED_MESSAGES.RATE_LIMITED) {
+        logger.debug('Netatmo usage limit reached — reported on the Configuration screen');
+      } else if (message) {
         logger.warn(
           `Netatmo API failing for ${DEGRADED_AFTER_FAILED_LOADS}+ cycles: ${families.join(', ')} — devices marked degraded`,
         );
@@ -302,7 +341,9 @@ export function createTelemetry({
     const at = now();
     for (const family of familiesOf(config)) {
       if (!failed.includes(family)) {
-        lastSuccessAt.set(family, at);
+        // When Netatmo really answered, not when its answer was used again.
+        const asked = family === PACED_READS.HOMES ? undefined : reads.askedAt(family);
+        lastSuccessAt.set(family, asked ?? at);
       }
     }
     lastLoad = { ...result, at };
@@ -699,7 +740,7 @@ export function createTelemetry({
    * @returns {Promise<Array>} the published Gladys device payloads
    */
   async function syncDiscovery(config) {
-    return publishDiscovery(await loadAccountCached(config), config);
+    return publishDiscovery(await loadWholeAccount(config), config);
   }
 
   // --- Camera images ---------------------------------------------------------
@@ -790,14 +831,16 @@ export function createTelemetry({
    * load every raw device and publish the states of the devices the user
    * created in Gladys.
    * @param {object} config normalized integration config
+   * @param {{homeIds?: string[]|null, fresh?: boolean}} [scope] what to read
+   *   again; a regular cycle when absent
    * @returns {Promise<number>} number of states published
    */
-  function refreshValues(config) {
+  function refreshValues(config, scope) {
     if (refreshInFlight) {
       return refreshInFlight;
     }
     refreshInFlight = (async () => {
-      const load = await loadAccountCached(config);
+      const load = await loadAccountCached(config, scope);
       const rawDevices = load.devices;
       const states = [];
       for (const rawDevice of rawDevices) {
@@ -845,8 +888,9 @@ export function createTelemetry({
         await publishTransports(rawDevices);
       }
       // Momentary detections from getevents (the webhook fallback): last, so
-      // the polled states are never delayed by it. Never throws.
-      if (eventsPoll) {
+      // the polled states are never delayed by it. Never throws. Regular
+      // cycles only: a command or a webhook event brings no other detection.
+      if (eventsPoll && !scope) {
         await eventsPoll.poll(config, getHomes());
       }
       logger.debug(`Refresh cycle published ${states.length} state(s)`);
@@ -858,24 +902,64 @@ export function createTelemetry({
   }
 
   /**
-   * Refresh right now from a FRESH account load (after a command whose effect
+   * Refresh right now from a FRESH homestatus (after a command whose effect
    * the next 120 s cycle would otherwise show late): the burst cache is
    * bypassed, and a cycle already in flight — started before the command —
-   * is awaited first so it cannot hide the new state.
+   * is awaited first so it cannot hide the new state. The callers waiting for
+   * the same cycle share one refresh, of all the homes they need.
    * @param {object} config normalized integration config
+   * @param {{homeIds?: string[]|null}} [scope] the homes to read again, every
+   *   home by default
    * @returns {Promise<number>} number of states published
    */
-  async function refreshNow(config) {
-    if (refreshInFlight) {
-      await refreshInFlight.catch(() => {});
+  function refreshNow(config, { homeIds = null } = {}) {
+    if (queuedRefresh) {
+      queuedRefresh.config = config;
+      queuedRefresh.homeIds =
+        queuedRefresh.homeIds && homeIds
+          ? [...new Set([...queuedRefresh.homeIds, ...homeIds])]
+          : null;
+      return queuedRefresh.promise;
     }
-    loadCache = null;
-    return refreshValues(config);
+    const request = { config, homeIds };
+    queuedRefresh = request;
+    request.promise = (async () => {
+      while (refreshInFlight) {
+        await refreshInFlight.catch(() => {});
+      }
+      queuedRefresh = null;
+      loadCache = null;
+      return refreshValues(request.config, { homeIds: request.homeIds, fresh: true });
+    })();
+    return request.promise;
   }
 
-  /** Start the periodic refresh loop (immediate first cycle). */
+  /**
+   * Refresh what webhook events are about (webhooks.js handleEvent).
+   * @param {object} config normalized integration config
+   * @param {{homeIds: string[]|null, topology: boolean, state: boolean}} what
+   *   the homes whose state changed (null: unknown, every home), whether the
+   *   homes themselves changed; without `state`, only the camera snapshots
+   * @returns {Promise<void>}
+   */
+  async function refreshForEvents(config, { homeIds, topology, state }) {
+    if (topology) {
+      reads.invalidate(PACED_READS.HOMES);
+    }
+    if (state) {
+      await refreshNow(config, { homeIds });
+    } else {
+      await refreshCameraImages();
+    }
+  }
+
+  /**
+   * Start the periodic refresh loop (immediate first cycle, every endpoint
+   * read: the account or the configuration may have changed).
+   */
   function start(config) {
     stop();
+    reads.invalidate();
     const run = () =>
       refreshValues(config).catch((err) =>
         logger.error(`Netatmo value refresh failed: ${err.message}`),
@@ -929,10 +1013,21 @@ export function createTelemetry({
    * again restarts its ladder.
    * @param {object} config normalized integration config
    * @param {string} key which ladder to (re)arm
-   * @param {{featureExternalId: string, state: number}} [expected] the
-   *   commanded state
+   * @param {object} [options] what the ladder is for
+   * @param {string} [options.featureExternalId] the commanded feature
+   * @param {number} [options.state] the commanded state
+   * @param {string} [options.homeId] the only home to read again
+   * @param {boolean} [options.topology] the schedules of the homes changed too
    */
-  function scheduleThermostatRefreshes(config, key, expected) {
+  function scheduleThermostatRefreshes(
+    config,
+    key,
+    { featureExternalId, state, homeId, topology = false } = {},
+  ) {
+    const expected = featureExternalId ? { featureExternalId, state } : null;
+    if (topology) {
+      reads.invalidate(PACED_READS.HOMES);
+    }
     clearDelayedRefresh(key);
     const generation = (ladderGenerations.get(key) ?? 0) + 1;
     ladderGenerations.set(key, generation);
@@ -944,7 +1039,7 @@ export function createTelemetry({
       const timer = setTimeout(async () => {
         delayedRefreshTimers.delete(key);
         try {
-          await refreshNow(config);
+          await refreshNow(config, { homeIds: homeId ? [homeId] : null });
         } catch (err) {
           logger.warn(`Netatmo thermostat refresh failed: ${err.message}`);
         }
@@ -1029,12 +1124,12 @@ export function createTelemetry({
 
   /**
    * The account as the last load saw it, for the "Device diagnostic" report:
-   * a load sharing the burst cache (fresh enough, cheap when one just ran).
+   * every endpoint read again, unless a load just ran.
    * @param {object} config normalized integration config
    * @returns {Promise<object>} loadAccount result
    */
   function getAccount(config) {
-    return loadAccountCached(config);
+    return loadWholeAccount(config);
   }
 
   /** The last account load (with its time `at`), null before the first one. */
@@ -1079,6 +1174,7 @@ export function createTelemetry({
     syncDiscovery,
     refreshValues,
     refreshNow,
+    refreshForEvents,
     getHomes,
     getRawDevice,
     patchRoom,

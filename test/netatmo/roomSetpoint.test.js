@@ -25,7 +25,7 @@ import {
   resetNoEndClamp,
   sendRoomThermpoint,
 } from '../../src/netatmo/roomSetpoint.js';
-import { startFakeNetatmo } from '../helpers/fakeNetatmo.js';
+import { startFakeNetatmo, EVERY_LOAD } from '../helpers/fakeNetatmo.js';
 
 const ENERGY_ONLY = normalizeConfig({ weather_api: false });
 const THERM = 'ext:netatmo:therm-1';
@@ -323,7 +323,7 @@ beforeEach(async () => {
     async publishTransports() {},
     async publishCameraImage() {},
   };
-  telemetry = createTelemetry({ gladys, client, loadTtlMs: 0 });
+  telemetry = createTelemetry({ gladys, client, loadTtlMs: 0, pacing: EVERY_LOAD });
   gladys.devices = await telemetry.syncDiscovery(ENERGY_ONLY);
   await telemetry.refreshValues(ENERGY_ONLY);
 });

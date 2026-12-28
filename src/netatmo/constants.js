@@ -46,6 +46,35 @@ export const WEBHOOK_KEY = 'events';
 // through the API — events arrive duplicated/late/out of order. Debounce a
 // burst of events into one refresh.
 export const WEBHOOK_DEBOUNCE_MS = 2 * 1000;
+// Minimum delay between two refreshes triggered by webhooks (issue #89): an
+// event in between is never lost, its refresh waits. Longer for the
+// `device_event` stream (temperature variations, boiler, shutter motor): one
+// event per room and per change, nothing a scene waits for.
+export const WEBHOOK_MIN_SPACING_MS = 10 * 1000;
+export const DEVICE_EVENT_MIN_SPACING_MS = 60 * 1000;
+
+// Webhook events after which no API state differs (issue #89): the momentary
+// detections are published from the payload, the others report the call of a
+// doorbell or the webhook itself. `person` is not one of them: the presence of
+// the known persons comes from homestatus.
+export const STATELESS_EVENTS = [
+  'movement',
+  'human',
+  'animal',
+  'vehicle',
+  'smoke',
+  'co_detected',
+  'incoming_call',
+  'accepted_call',
+  'missed_call',
+  'webhook_activation',
+  'webhook_deactivation',
+  'webhook_deletion',
+];
+// ...among them, those after which the camera has something new to show.
+export const SNAPSHOT_EVENTS = ['movement', 'human', 'animal', 'vehicle', 'incoming_call'];
+// Energy events that change what homesdata says (active schedule, mode).
+export const HOME_ENERGY_EVENT_TYPES = ['therm_mode', 'schedule'];
 
 // MOMENTARY events (motion, person, smoke…) are the documented exception to
 // "trigger, not data": they exist ONLY in the event stream — no API state ever
@@ -653,9 +682,39 @@ export const THERM_MODE_LABELS = {
 
 // Telemetry refresh cadence: one batched load of every home/station per cycle
 // (the core polls at the same rate). The devices are created with
-// should_poll:false — one global loop costs 3-4 API calls per cycle instead of
-// one call per device, which matters against the Netatmo rate limits.
+// should_poll:false — one global loop instead of one call per device, which
+// matters against the Netatmo rate limits. A cycle reads `homestatus` (and
+// `getevents` with a camera); the other endpoints have their own pace below.
 export const REFRESH_VALUES_INTERVAL_MS = 120 * 1000;
+
+// Pace of the endpoints that carry no live state (issue #89, see
+// pacedReads.js), named after the API families of the load. `homesdata` is
+// also read again at once on a scan, a configuration change, a schedule or
+// heating mode change and a `topology_changed` event.
+export const PACED_READS = {
+  HOMES: 'homes',
+  ENERGY: 'energy',
+  WEATHER: 'weather',
+  AIRCARE: 'aircare',
+};
+export const SLOW_READ_INTERVALS_MS = {
+  [PACED_READS.HOMES]: 30 * 60 * 1000,
+  [PACED_READS.ENERGY]: 10 * 60 * 1000,
+  [PACED_READS.WEATHER]: 10 * 60 * 1000,
+  [PACED_READS.AIRCARE]: 10 * 60 * 1000,
+};
+// A regular cycle does not read again a homestatus a webhook event brought
+// less than a minute ago.
+export const HOME_STATUS_MIN_AGE_MS = 60 * 1000;
+
+// Netatmo usage limits (issue #89, see apiUsage.js).
+export const USAGE_ERROR_CODE = 26;
+export const CONCURRENCY_ERROR_CODE = 11;
+export const API_USAGE_WINDOW_MS = 60 * 60 * 1000;
+// Pause of the polling after a refusal without a usable `Retry-After`, and
+// the longest one: the documented window is one hour.
+export const RATE_LIMIT_PAUSE_MS = 15 * 60 * 1000;
+export const RATE_LIMIT_MAX_PAUSE_MS = 60 * 60 * 1000;
 
 // A state whose value did not change is re-published at most every 30 minutes
 // (keep-alive), so Gladys still sees the device alive without flooding the
@@ -689,6 +748,12 @@ export const DEGRADED_AFTER_FAILED_LOADS = 3;
 // Degraded reasons: shown as the connection status message and in the device
 // badge tooltip (at most 200 characters per language).
 export const DEGRADED_MESSAGES = {
+  RATE_LIMITED: {
+    en: 'Netatmo refuses more requests for now (usage limit reached): refreshing pauses for up to an hour, then resumes by itself.',
+    fr: "Netatmo refuse d'autres requêtes pour l'instant (limite d'utilisation atteinte) : l'actualisation fait une pause d'une heure au plus, puis reprend seule.",
+    de: 'Netatmo lehnt vorerst weitere Anfragen ab (Nutzungslimit erreicht): Die Aktualisierung pausiert höchstens eine Stunde und läuft dann von selbst weiter.',
+    es: 'Netatmo rechaza más solicitudes por ahora (límite de uso alcanzado): la actualización se detiene una hora como máximo y se reanuda sola.',
+  },
   WEATHER: {
     en: 'The Netatmo weather service is not responding: values come from the home status when available, retrying automatically.',
     fr: "Le service météo Netatmo ne répond pas : les valeurs viennent de l'état de la maison quand il les fournit, nouvelle tentative automatique.",

@@ -21,7 +21,7 @@ import { convertDevice } from '../../src/netatmo/convert.js';
 import { setDeviceValue } from '../../src/netatmo/setValue.js';
 import { UPDATE_MAPPINGS } from '../../src/netatmo/updateMappings.js';
 import { thermostatModeToSetpointMode } from '../../src/netatmo/deviceMapping.js';
-import { startFakeNetatmo } from '../helpers/fakeNetatmo.js';
+import { startFakeNetatmo, EVERY_LOAD } from '../helpers/fakeNetatmo.js';
 
 const ENERGY_ONLY = normalizeConfig({ weather_api: false });
 const THERM = 'ext:netatmo:therm-1';
@@ -52,7 +52,7 @@ beforeEach(async () => {
     async publishTransports() {},
     async publishCameraImage() {},
   };
-  telemetry = createTelemetry({ gladys, client, loadTtlMs: 0 });
+  telemetry = createTelemetry({ gladys, client, loadTtlMs: 0, pacing: EVERY_LOAD });
 });
 
 afterEach(async () => {

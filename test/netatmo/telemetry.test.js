@@ -15,7 +15,12 @@ import { createTelemetry } from '../../src/netatmo/telemetry.js';
 import { setDeviceValue, floodlightModeFor } from '../../src/netatmo/setValue.js';
 import { createWebhooks } from '../../src/netatmo/webhooks.js';
 import { createEventsPoll } from '../../src/netatmo/eventsPoll.js';
-import { startFakeNetatmo, addIndoorCameraAdvance, NPC_ID } from '../helpers/fakeNetatmo.js';
+import {
+  startFakeNetatmo,
+  addIndoorCameraAdvance,
+  NPC_ID,
+  EVERY_LOAD,
+} from '../helpers/fakeNetatmo.js';
 import { waitFor } from '../helpers/fakeGladysCore.js';
 import { DEGRADED_AFTER_FAILED_LOADS, DEGRADED_MESSAGES } from '../../src/netatmo/constants.js';
 
@@ -60,7 +65,13 @@ beforeEach(async () => {
   };
   // loadTtlMs 0: these tests mutate the fixtures between refreshes and expect
   // every call to reload; the burst cache has its own dedicated test.
-  telemetry = createTelemetry({ gladys, client, now: () => clock, loadTtlMs: 0 });
+  telemetry = createTelemetry({
+    gladys,
+    client,
+    now: () => clock,
+    loadTtlMs: 0,
+    pacing: EVERY_LOAD,
+  });
 });
 
 afterEach(async () => {
@@ -624,6 +635,7 @@ test('start() runs timer-driven cycles at refreshIntervalMs, stop() halts them',
     client,
     now: () => clock,
     loadTtlMs: 0,
+    pacing: EVERY_LOAD,
     refreshIntervalMs: 25,
   });
   const loads = () =>
@@ -752,6 +764,7 @@ test('a getstationsdata outage: homestatus values keep flowing, then degraded ba
     client,
     now: () => clock,
     loadTtlMs: 0,
+    pacing: EVERY_LOAD,
     onDegradedChange: (message) => changes.push(message),
   });
   gladys.devices = await engine.syncDiscovery(weatherOnly);
@@ -809,6 +822,7 @@ test('a total outage marks every known device degraded with the generic reason',
     client,
     now: () => clock,
     loadTtlMs: 0,
+    pacing: EVERY_LOAD,
     onDegradedChange: (message) => changes.push(message),
   });
   gladys.devices = await engine.syncDiscovery(config);
@@ -863,6 +877,7 @@ async function setupLadder() {
     client,
     now: () => clock,
     loadTtlMs: 0,
+    pacing: EVERY_LOAD,
     thermostatRefreshDelaysMs: LADDER_MS,
   });
   gladys.devices = await ladder.syncDiscovery(config);
@@ -1227,7 +1242,13 @@ test('the known persons stay out of the discovery with the Security toggle off (
 });
 
 test('a homestatus outage marks the known persons degraded like the modules (issue #57)', async () => {
-  const engine = createTelemetry({ gladys, client, now: () => clock, loadTtlMs: 0 });
+  const engine = createTelemetry({
+    gladys,
+    client,
+    now: () => clock,
+    loadTtlMs: 0,
+    pacing: EVERY_LOAD,
+  });
   gladys.devices = await engine.syncDiscovery(securityConfig);
   await engine.refreshValues(securityConfig);
 
@@ -1288,7 +1309,14 @@ test('every refresh cycle ends with the getevents poll, its family in the health
     now: () => clock,
     logger: { info() {}, warn() {}, debug() {} },
   });
-  telemetry = createTelemetry({ gladys, client, now: () => clock, loadTtlMs: 0, eventsPoll });
+  telemetry = createTelemetry({
+    gladys,
+    client,
+    now: () => clock,
+    loadTtlMs: 0,
+    pacing: EVERY_LOAD,
+    eventsPoll,
+  });
 
   await telemetry.refreshValues(securityConfig);
   assert.deepEqual(netatmo.state.getEventsRequests, [{ home_id: 'home-1', size: '30' }]);

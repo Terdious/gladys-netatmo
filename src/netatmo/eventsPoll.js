@@ -17,7 +17,7 @@
 //   - only the homes with a camera, doorbell or alarm discovered (Security
 //     family on), or a BTicino door entry gateway (BTicino toggle on);
 //   - one call per eligible home and per cycle, at most one per home within
-//     EVENTS_POLL_MIN_INTERVAL_MS (the webhook-triggered refreshes poll too);
+//     EVENTS_POLL_MIN_INTERVAL_MS (cycles restarted by a configuration save);
 //   - the first answer after a start only SEEDS the events already there:
 //     history is never replayed on a restart;
 //   - an event older than EVENTS_POLL_MAX_AGE_MS at poll time is recorded as
@@ -368,7 +368,7 @@ export function createEventsPoll({
     for (const home of eligible) {
       const state = homeState(home.id);
       if (state.lastPollAt !== null && now() - state.lastPollAt < minIntervalMs) {
-        continue; // polled a moment ago (a webhook-triggered refresh)
+        continue; // polled a moment ago (the loop was restarted)
       }
       attempted = true;
       try {

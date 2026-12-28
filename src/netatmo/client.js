@@ -19,6 +19,7 @@
 import { createLogger } from '@gladysassistant/integration-sdk';
 
 import { NETATMO_BASE_URL, API_PATHS } from './constants.js';
+import { createApiUsage, isUsageLimit } from './apiUsage.js';
 
 const logger = createLogger({ name: 'netatmo-client' });
 
@@ -69,13 +70,27 @@ export function describeApiError(body) {
  * @param {object} deps.oauth OAuth manager (created by createNetatmoOAuth)
  * @param {typeof fetch} [deps.fetchImpl] fetch implementation (tests)
  * @param {string} [deps.baseUrl] Netatmo base URL (tests)
+ * @param {() => number} [deps.now] clock (tests)
  */
-export function createNetatmoClient({ oauth, fetchImpl = fetch, baseUrl = NETATMO_BASE_URL }) {
+export function createNetatmoClient({
+  oauth,
+  fetchImpl = fetch,
+  baseUrl = NETATMO_BASE_URL,
+  now = Date.now,
+}) {
+  const usage = createApiUsage({ now });
+  // Commands sent so far, counted when they leave AND when they are answered:
+  // a state read before or during a command may not show it (pacedReads.js).
+  // The home ones (heating mode, schedule) also change homesdata.
+  let commands = 0;
+  let homeCommands = 0;
+
   async function requestOnce(
     path,
     accessToken,
     { method = 'GET', form, json, timeoutMs = REQUEST_TIMEOUT_MS } = {},
   ) {
+    usage.record(path);
     return fetchImpl(`${baseUrl}${path}`, {
       method,
       headers: {
@@ -100,15 +115,27 @@ export function createNetatmoClient({ oauth, fetchImpl = fetch, baseUrl = NETATM
    * @returns {Promise<object>} parsed response body
    */
   async function request(path, options = {}) {
+    // Refused for the usage limit a moment ago: the reads wait for the end of
+    // the pause. A command still goes out — the user asked for it.
+    const pauseEnd = usage.pauseEnd();
+    if (pauseEnd !== null && (options.method ?? 'GET') === 'GET') {
+      const error = new Error(
+        `Netatmo API ${path.split('?')[0]} not called: usage limit reached, paused until ${new Date(pauseEnd).toISOString()}`,
+      );
+      error.rateLimited = true;
+      throw error;
+    }
     let accessToken = await oauth.ensureFreshAccessToken();
     let response = await requestOnce(path, accessToken, options);
     let body = await response.json().catch(() => ({}));
     // Netatmo reports an expired/invalid token as 401 OR 403 (error code 3);
     // a 403 with error code 13 is a SCOPE refusal — refreshing would burn a
     // refresh-token rotation and replay a non-idempotent POST for nothing.
+    // Same for the usage limit, which Netatmo also reports as a 403.
     const isAuthFailure =
       (response.status === 401 || response.status === 403) &&
-      body?.error?.code !== SCOPE_ERROR_CODE;
+      body?.error?.code !== SCOPE_ERROR_CODE &&
+      !isUsageLimit(response.status, body);
     if (isAuthFailure) {
       logger.warn(
         `Netatmo answered ${response.status} on ${path} — refreshing the token and retrying once`,
@@ -125,9 +152,33 @@ export function createNetatmoClient({ oauth, fetchImpl = fetch, baseUrl = NETATM
       );
       error.status = response.status;
       error.body = body;
+      if (isUsageLimit(response.status, body)) {
+        error.rateLimited = true;
+        const wasPaused = usage.pauseEnd() !== null;
+        const end = usage.refused(response.headers?.get?.('retry-after'));
+        const log = wasPaused ? logger.debug : logger.warn;
+        log.call(
+          logger,
+          `Netatmo usage limit reached (${error.message}), ${usage.report().total} call(s) in the last hour: polling paused until ${new Date(end).toISOString()}`,
+        );
+      }
       throw error;
     }
     return body;
+  }
+
+  /** A request that changes a state at Netatmo (see `commands`). */
+  async function command(path, options, { home = false } = {}) {
+    const count = () => {
+      commands += 1;
+      homeCommands += home ? 1 : 0;
+    };
+    count();
+    try {
+      return await request(path, { method: 'POST', ...options });
+    } finally {
+      count();
+    }
   }
 
   /**
@@ -231,7 +282,7 @@ export function createNetatmoClient({ oauth, fetchImpl = fetch, baseUrl = NETATM
     if (mode !== 'home' && endtime !== undefined && endtime !== null) {
       form.endtime = String(Math.round(endtime));
     }
-    return request(API_PATHS.SET_ROOM_THERMPOINT, { method: 'POST', form });
+    return command(API_PATHS.SET_ROOM_THERMPOINT, { form });
   }
 
   /**
@@ -243,10 +294,11 @@ export function createNetatmoClient({ oauth, fetchImpl = fetch, baseUrl = NETATM
    * @returns {Promise<object>} parsed response body
    */
   async function switchHomeSchedule(homeId, scheduleId) {
-    return request(API_PATHS.SWITCH_HOME_SCHEDULE, {
-      method: 'POST',
-      form: { home_id: homeId, schedule_id: scheduleId },
-    });
+    return command(
+      API_PATHS.SWITCH_HOME_SCHEDULE,
+      { form: { home_id: homeId, schedule_id: scheduleId } },
+      { home: true },
+    );
   }
 
   /**
@@ -263,7 +315,7 @@ export function createNetatmoClient({ oauth, fetchImpl = fetch, baseUrl = NETATM
     if (endtime !== undefined && endtime !== null && mode !== 'schedule') {
       form.endtime = String(Math.round(endtime));
     }
-    return request(API_PATHS.SET_THERM_MODE, { method: 'POST', form });
+    return command(API_PATHS.SET_THERM_MODE, { form }, { home: true });
   }
 
   /**
@@ -279,7 +331,7 @@ export function createNetatmoClient({ oauth, fetchImpl = fetch, baseUrl = NETATM
     if (personId) {
       form.person_id = personId;
     }
-    return request(API_PATHS.SET_PERSONS_AWAY, { method: 'POST', form });
+    return command(API_PATHS.SET_PERSONS_AWAY, { form });
   }
 
   /**
@@ -291,7 +343,7 @@ export function createNetatmoClient({ oauth, fetchImpl = fetch, baseUrl = NETATM
    */
   async function setPersonsHome(homeId, personIds) {
     const form = [['home_id', homeId], ...personIds.map((id) => ['person_ids[]', id])];
-    return request(API_PATHS.SET_PERSONS_HOME, { method: 'POST', form });
+    return command(API_PATHS.SET_PERSONS_HOME, { form });
   }
 
   /**
@@ -303,8 +355,7 @@ export function createNetatmoClient({ oauth, fetchImpl = fetch, baseUrl = NETATM
    * @returns {Promise<object>} parsed response body
    */
   async function setState({ homeId, moduleId, ...fields }) {
-    return request(API_PATHS.SET_STATE, {
-      method: 'POST',
+    return command(API_PATHS.SET_STATE, {
       json: { home: { id: homeId, modules: [{ id: moduleId, ...fields }] } },
     });
   }
@@ -377,6 +428,12 @@ export function createNetatmoClient({ oauth, fetchImpl = fetch, baseUrl = NETATM
 
   return {
     request,
+    /** Calls of the last hour and current pause (Device diagnostic, issue #89). */
+    getUsage: usage.report,
+    /** Whether the polling is paused by the usage limit. */
+    isRateLimited: () => usage.pauseEnd() !== null,
+    commandCount: () => commands,
+    homeCommandCount: () => homeCommands,
     getHomesData,
     getHomeStatus,
     getEvents,

@@ -30,6 +30,7 @@ import {
   addIndoorCameraAdvance,
   NDB_ID,
   NPC_ID,
+  EVERY_LOAD,
 } from '../helpers/fakeNetatmo.js';
 
 const PREFIX = 'ext:netatmo:';
@@ -91,7 +92,7 @@ function wire(sdk) {
     client,
     getRawDevice: (id) => engine.getRawDevice(id),
   });
-  engine = createTelemetry({ gladys: sdk, client, loadTtlMs: 0, webRtc });
+  engine = createTelemetry({ gladys: sdk, client, loadTtlMs: 0, pacing: EVERY_LOAD, webRtc });
   return { webRtc, engine };
 }
 

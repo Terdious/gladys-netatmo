@@ -22,7 +22,7 @@ import {
   resolveRoom,
   setpointOf,
 } from '../../src/netatmo/scenes.js';
-import { startFakeNetatmo } from '../helpers/fakeNetatmo.js';
+import { startFakeNetatmo, EVERY_LOAD } from '../helpers/fakeNetatmo.js';
 
 const manifest = JSON.parse(
   await readFile(new URL('../../gladys-assistant-integration.json', import.meta.url), 'utf8'),
@@ -56,7 +56,7 @@ beforeEach(async () => {
       return { success: true };
     },
   };
-  telemetry = createTelemetry({ gladys, client, loadTtlMs: 0 });
+  telemetry = createTelemetry({ gladys, client, loadTtlMs: 0, pacing: EVERY_LOAD });
   // The user created every discovered device (cameras, siren, thermostat…).
   gladys.devices = await telemetry.syncDiscovery(config);
 });

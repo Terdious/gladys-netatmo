@@ -17,7 +17,12 @@ import { convertDevice } from '../../src/netatmo/convert.js';
 import { createTelemetry } from '../../src/netatmo/telemetry.js';
 import { setDeviceValue } from '../../src/netatmo/setValue.js';
 import { CONNECTION_MESSAGES, OAUTH_SCOPES } from '../../src/netatmo/constants.js';
-import { startFakeNetatmo, addShutterFixtures, SHUTTER_BRIDGE_ID } from '../helpers/fakeNetatmo.js';
+import {
+  startFakeNetatmo,
+  addShutterFixtures,
+  SHUTTER_BRIDGE_ID,
+  EVERY_LOAD,
+} from '../helpers/fakeNetatmo.js';
 
 const SHUTTER_ONLY = normalizeConfig({
   energy_api: false,
@@ -57,7 +62,7 @@ beforeEach(async () => {
       this.connectionStatuses.push({ connected, message });
     },
   };
-  telemetry = createTelemetry({ gladys, client, loadTtlMs: 0 });
+  telemetry = createTelemetry({ gladys, client, loadTtlMs: 0, pacing: EVERY_LOAD });
 });
 
 afterEach(async () => {

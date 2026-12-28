@@ -55,6 +55,11 @@ import {
   EVENT_DEDUP_WINDOW_MS,
   EVENT_DEDUP_RETENTION_MS,
   EVENT_DEDUP_MAX_ENTRIES,
+  STATELESS_EVENTS,
+  SNAPSHOT_EVENTS,
+  HOME_ENERGY_EVENT_TYPES,
+  WEBHOOK_MIN_SPACING_MS,
+  DEVICE_EVENT_MIN_SPACING_MS,
 } from './constants.js';
 
 const logger = createLogger({ name: 'netatmo-events' });
@@ -120,6 +125,39 @@ export function isEnergyEvent(body) {
     }
   }
   return ENERGY_EVENT_TYPES.includes(payload?.event_type);
+}
+
+/**
+ * What to read again at Netatmo after a webhook event (issue #89): nothing for
+ * the detections, already published from the payload; the home concerned for a
+ * state; the homes themselves when they changed. An unknown event is a state.
+ * @param {object|string} body webhook body, parsed or raw
+ * @returns {{homeId: string|undefined, energy: boolean, topology: boolean,
+ *   state: boolean, snapshots: boolean, minSpacingMs: number}} the need;
+ *   `energy`: a thermostat change, read again until the relay caught up
+ */
+export function refreshNeedOf(body) {
+  let payload = body;
+  if (typeof body === 'string') {
+    try {
+      payload = JSON.parse(body);
+    } catch {
+      payload = undefined;
+    }
+  }
+  const pushType = payload?.push_type;
+  const homeId = payload?.home_id ?? payload?.home?.id;
+  const names = [eventNameOf(payload), pushType];
+  return {
+    homeId: typeof homeId === 'string' && homeId !== '' ? homeId : undefined,
+    energy: isEnergyEvent(payload),
+    topology:
+      pushType === 'topology_changed' || HOME_ENERGY_EVENT_TYPES.includes(payload?.event_type),
+    state: !names.some((name) => STATELESS_EVENTS.includes(name)),
+    snapshots: names.some((name) => SNAPSHOT_EVENTS.includes(name)),
+    minSpacingMs:
+      pushType === 'device_event' ? DEVICE_EVENT_MIN_SPACING_MS : WEBHOOK_MIN_SPACING_MS,
+  };
 }
 
 /**

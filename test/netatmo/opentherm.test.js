@@ -25,6 +25,7 @@ import {
   OPENTHERM_HOME_ID,
   OTH_ID,
   OTM_ID,
+  EVERY_LOAD,
 } from '../helpers/fakeNetatmo.js';
 
 const ENERGY_ONLY = normalizeConfig({ weather_api: false });
@@ -59,7 +60,7 @@ beforeEach(async () => {
     async publishCameraImage() {},
     requestWidgetRefresh() {},
   };
-  telemetry = createTelemetry({ gladys, client, loadTtlMs: 0 });
+  telemetry = createTelemetry({ gladys, client, loadTtlMs: 0, pacing: EVERY_LOAD });
 });
 
 afterEach(async () => {

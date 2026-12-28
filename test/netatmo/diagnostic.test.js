@@ -38,6 +38,7 @@ import {
   BNEU_ID,
   BNDL_ID,
   BNSL_ID,
+  EVERY_LOAD,
 } from '../helpers/fakeNetatmo.js';
 
 const CONFIG = normalizeConfig({ energy_api: true, weather_api: false, bticino_api: true });
@@ -79,6 +80,7 @@ beforeEach(async () => {
     gladys,
     client,
     loadTtlMs: 0,
+    pacing: EVERY_LOAD,
     now: () => clock,
     bticinoDiagnostic: createBticinoDiagnostic({ logger: { info() {} } }),
   });
@@ -256,6 +258,24 @@ test('a typed module not created in Gladys: by name (accents, case) or by Netatm
   assert.match(
     byId,
     /Fields not used by the integration: setup_date\n|Fields not used by the integration: none\n/,
+  );
+});
+
+test('the Netatmo calls of the last hour, and the pause of the usage limit (issue #89)', async () => {
+  const line = (report) => report.split('\n').find((l) => l.includes('Netatmo API calls'));
+  assert.match(
+    line(await run({}, { client })),
+    /^ {2}Netatmo API calls in the last hour: \d+ \(.*homestatus 1.*\), 0 refused for the usage limit$/,
+  );
+  const usage = {
+    total: 500,
+    endpoints: [{ endpoint: 'homestatus', count: 500 }],
+    refusals: 1,
+    pausedUntil: clock + 15 * 60 * 1000,
+  };
+  assert.match(
+    line(await run({}, { client: { getUsage: () => usage } })),
+    /500 \(homestatus 500\), 1 refused for the usage limit, polling paused until 20/,
   );
 });
 

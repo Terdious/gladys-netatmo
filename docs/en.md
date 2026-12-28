@@ -131,7 +131,17 @@ if the live stream stutters or is slow to start, especially remotely through
 Gladys Plus.
 
 Values refresh every **2 minutes** (Netatmo rate limits), or within seconds
-with the Gladys Plus webhooks.
+with the Gladys Plus webhooks. To save Netatmo requests, what changes slowly is
+read less often:
+
+- every **10 minutes**: the values only the station service gives (minimum and
+  maximum of the day), the Home Coach, and the battery and own temperature of
+  the thermostat — Netatmo itself receives the measures of a station about
+  every 10 minutes;
+- every **30 minutes**: names, rooms and heating schedules.
+
+A scan on the **Discover** tab or saving the configuration reads everything at
+once.
 
 ---
 
@@ -1001,6 +1011,12 @@ moves what is left.
   home status too — and marks the devices left without fresh values. Nothing to
   do: both clear on their own on the first complete refresh. If it lasts, the
   integration **Logs** name the failing API.
+- **"Netatmo refuses more requests for now" status:** your account reached the
+  number of requests Netatmo allows per hour. The refresh pauses (15 minutes
+  unless Netatmo says otherwise, an hour at most), then resumes by itself;
+  commands are still sent. The **Device diagnostic** shows the requests of the
+  last hour. The other applications using the same Netatmo application count
+  too.
 - **A camera value or monitoring command fails once with a "reconnect" message:**
   your Netatmo authorization is missing the camera scope — reconnect your
   account.

@@ -117,6 +117,12 @@ forum topic.
 
 ### Next
 
+- [#89](https://github.com/Terdious/gladys-netatmo/issues/89) Netatmo usage
+  limits lowered on 1 March 2027: phase 1 done (paced endpoints, webhook
+  refreshes scoped to their home, pause on the limit, calls per hour in the
+  Device diagnostic). Phase 2: values straight from the `device_event`
+  payloads, longer polling while the webhooks deliver, several homes within
+  the new limit.
 - [#59](https://github.com/Terdious/gladys-netatmo/issues/59) BTicino
   Classe 300 / IP door entry: step 1 (discovery + diagnostic log) and step 2
   (one device, light command, ring) done. To confirm on the real

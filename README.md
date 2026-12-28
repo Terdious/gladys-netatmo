@@ -27,9 +27,11 @@ capabilities land (Home + Security cameras, webhooks, …).
   the homestatus `errors` array and badged **unreachable**) — plus the
   modulating OpenTherm thermostat (`OTM`) and its relay (`OTH`), and the
   BTicino Smarther with Netatmo thermostat (`BNS`).
-- **Telemetry**: one global refresh loop every 120 s (3-4 API calls per cycle
-  for the whole account), declarative per-module mappings, legitimate zeros
-  kept, unchanged values deduped with a 30-minute keep-alive.
+- **Telemetry**: one global refresh loop every 120 s, each API endpoint at its
+  own pace (`homestatus` every cycle, stations and legacy thermostat data every
+  10 min, `homesdata` every 30 min: ~75 calls per hour for a home with Energy,
+  Weather and Security), a pause when Netatmo reports its usage limit,
+  declarative per-module mappings, legitimate zeros kept, unchanged values deduped with a 30-minute keep-alive.
 - **Thermostat control**: the setpoint is writable (`setroomthermpoint`,
   mode `manual`), with a clear "reconnect" message on missing scope rights,
   for a configurable duration (`setpoint_duration`: Netatmo default, 1 to
@@ -165,8 +167,9 @@ capabilities land (Home + Security cameras, webhooks, …).
   whenever any family is enabled (#33).
 
 - **Gladys Plus webhooks**: Netatmo events are relayed to the integration and
-  trigger an immediate refresh (a setpoint change lands in ~2-3 s instead of
-  waiting for the next cycle), without shortening the poll. Degrades to poll
+  trigger an immediate refresh of their home (a setpoint change lands in ~2-3 s
+  instead of waiting for the next cycle), without shortening the poll; a
+  detection costs no API call. Degrades to poll
   only when Gladys Plus is not linked.
 - **Detections without webhooks**: every refresh cycle also reads the last
   events of each home with a camera, doorbell, alarm or door entry
@@ -241,6 +244,8 @@ never appear on the configuration form.
 │  │  ├─ constants.js                # API URLs, scopes, module types, timings
 │  │  ├─ oauth.js                    # OAuth2 manager (authorize URL, exchange, refresh)
 │  │  ├─ client.js                   # authenticated API client (homesdata, homestatus, …)
+│  │  ├─ apiUsage.js                 # calls of the last hour, pause on the usage limit
+│  │  ├─ pacedReads.js               # pace of each API endpoint, answers used again
 │  │  ├─ discovery.js                # raw device loading + API families merge (id/_id)
 │  │  ├─ features.js                 # Gladys feature builders (core parity)
 │  │  ├─ convert.js                  # raw device → Gladys discovery payload
