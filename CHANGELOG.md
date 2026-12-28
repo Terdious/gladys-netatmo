@@ -24,6 +24,14 @@ the notes of the version's GitHub Release.
   same 3 / 10 / 30 s ladder instead of a single refresh after 2 seconds, so a
   change made from the Netatmo app is not missed when the relay lags.
 
+### Fixed
+
+- **A command Netatmo refuses now says why** (forum report: switching a room
+  off from Gladys failed with "Netatmo API /api/setroomthermpoint answered 400"
+  and nothing more). The error now carries the reason and the code Netatmo
+  returns, for example `answered 400: Invalid mode (code 21)`, in the
+  integration logs, the Gladys logs, the dashboard widgets and the scenes.
+
 ## [2.6.3] - 2026-10-22
 
 ### Fixed

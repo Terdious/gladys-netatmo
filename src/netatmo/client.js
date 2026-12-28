@@ -26,6 +26,39 @@ const logger = createLogger({ name: 'netatmo-client' });
 const SCOPE_ERROR_CODE = 13;
 // Hard bound on any single Netatmo API request.
 const REQUEST_TIMEOUT_MS = 30 * 1000;
+// Longest Netatmo error text carried in an error message.
+const MAX_ERROR_DETAIL_LENGTH = 200;
+
+/**
+ * The reason Netatmo gives for refusing a request, for the error message:
+ * `Invalid mode (code 21)` from `{"error": {"code": 21, "message": "Invalid
+ * mode"}}`. Without it a refusal read "answered 400" only, in the logs and in
+ * the Gladys UI, and the cause could not be told apart (forum: a room switched
+ * off from Gladys, refused by Netatmo).
+ * @param {object} body parsed answer (`{}` when it was not JSON)
+ * @returns {string} the reason, '' when Netatmo gave none
+ */
+export function describeApiError(body) {
+  const error = body?.error;
+  let detail = '';
+  if (typeof error === 'string') {
+    detail = error;
+  } else if (error && typeof error === 'object') {
+    const message = typeof error.message === 'string' ? error.message.trim() : '';
+    const code = error.code ?? null;
+    if (message && code !== null) {
+      detail = `${message} (code ${code})`;
+    } else if (message) {
+      detail = message;
+    } else if (code !== null) {
+      detail = `code ${code}`;
+    }
+  }
+  detail = detail.trim();
+  return detail.length > MAX_ERROR_DETAIL_LENGTH
+    ? `${detail.slice(0, MAX_ERROR_DETAIL_LENGTH)}…`
+    : detail;
+}
 
 /**
  * Create the Netatmo API client.
@@ -83,7 +116,10 @@ export function createNetatmoClient({ oauth, fetchImpl = fetch, baseUrl = NETATM
       body = await response.json().catch(() => ({}));
     }
     if (!response.ok) {
-      const error = new Error(`Netatmo API ${path} answered ${response.status}`);
+      const detail = describeApiError(body);
+      const error = new Error(
+        `Netatmo API ${path} answered ${response.status}${detail ? `: ${detail}` : ''}`,
+      );
       error.status = response.status;
       error.body = body;
       throw error;
