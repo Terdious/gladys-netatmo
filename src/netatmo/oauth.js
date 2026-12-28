@@ -45,6 +45,7 @@ import {
   FATAL_RETRY_WINDOW_MS,
   CONNECTION_MESSAGES,
 } from './constants.js';
+import { describeApiError } from './client.js';
 
 const logger = createLogger({ name: 'netatmo-oauth' });
 
@@ -54,23 +55,6 @@ export class NotConnectedError extends Error {
     super('Netatmo account is not connected');
     this.code = 'NOT_CONNECTED';
   }
-}
-
-/**
- * Read the Netatmo error payload ({error: "invalid_grant"} or
- * {error: {code, message}}) without assuming its shape.
- * @param {unknown} body parsed response body
- * @returns {string} short error description
- */
-function describeNetatmoError(body) {
-  const error = body?.error;
-  if (typeof error === 'string') {
-    return error;
-  }
-  if (error && typeof error === 'object') {
-    return error.message ?? JSON.stringify(error);
-  }
-  return 'unknown error';
 }
 
 /**
@@ -203,7 +187,7 @@ export function createNetatmoOAuth({
     const body = await response.json().catch(() => ({}));
     if (!response.ok) {
       const error = new Error(
-        `Netatmo token endpoint answered ${response.status}: ${describeNetatmoError(body)}`,
+        `Netatmo token endpoint answered ${response.status}: ${describeApiError(body) || 'unknown error'}`,
       );
       error.status = response.status;
       error.transient = response.status >= 500 || response.status === 429;

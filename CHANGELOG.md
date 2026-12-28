@@ -19,6 +19,17 @@ the notes of the version's GitHub Release.
   there because older Gladys versions could not save a camera with a larger
   image from the Devices tab; Gladys 5.3.0 fixed it.
 
+### Fixed
+
+- **A room Netatmo refuses to switch off no longer costs five calls** with the
+  setpoint duration "No end": Netatmo answers `Invalid mode` with the same code
+  (21) as an endtime it does not accept, so the integration tried four shorter
+  durations, then none, with misleading "refused an endtime" warnings. A
+  refusal that names another parameter now fails at once, with its reason.
+- The reason of a refused Netatmo request always fits one log line, also reads
+  the error format of the webhook endpoint, and carries the error code for the
+  account connection too.
+
 ## [2.6.4] - 2026-12-28
 
 ### Changed
