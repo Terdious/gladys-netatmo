@@ -10,6 +10,15 @@ the notes of the version's GitHub Release.
 
 ## [Unreleased]
 
+### Changed
+
+- **Gladys 5.3.0 or later is required.** An older Gladys keeps the version of
+  the integration it has: update Gladys first.
+- **Sharper camera images**: an image can weigh up to 150 KB again (72 KB since
+  2.6.1), so heavy snapshots are compressed less, or not at all. The limit was
+  there because older Gladys versions could not save a camera with a larger
+  image from the Devices tab; Gladys 5.3.0 fixed it.
+
 ### Fixed
 
 - **A room Netatmo refuses to switch off no longer costs five calls** with the
