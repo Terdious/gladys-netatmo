@@ -18,6 +18,9 @@ the notes of the version's GitHub Release.
   2.6.1), so heavy snapshots are compressed less, or not at all. The limit was
   there because older Gladys versions could not save a camera with a larger
   image from the Devices tab; Gladys 5.3.0 fixed it.
+- **Documentation: migrating from the built-in Netatmo integration** (en, fr,
+  de, es) now says that Gladys will remove the built-in integration in early
+  2027, and that devices can no longer be added to it since Gladys 5.3.7.
 
 ### Fixed
 
