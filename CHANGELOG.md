@@ -12,9 +12,26 @@ the notes of the version's GitHub Release.
 
 ### Changed
 
+- **Gladys 5.3.0 or later is required.** An older Gladys keeps the version of
+  the integration it has: update Gladys first.
+- **Sharper camera images**: an image can weigh up to 150 KB again (72 KB since
+  2.6.1), so heavy snapshots are compressed less, or not at all. The limit was
+  there because older Gladys versions could not save a camera with a larger
+  image from the Devices tab; Gladys 5.3.0 fixed it.
 - **Documentation: migrating from the built-in Netatmo integration** (en, fr,
   de, es) now says that Gladys will remove the built-in integration in early
   2027, and that devices can no longer be added to it since Gladys 5.3.7.
+
+### Fixed
+
+- **A room Netatmo refuses to switch off no longer costs five calls** with the
+  setpoint duration "No end": Netatmo answers `Invalid mode` with the same code
+  (21) as an endtime it does not accept, so the integration tried four shorter
+  durations, then none, with misleading "refused an endtime" warnings. A
+  refusal that names another parameter now fails at once, with its reason.
+- The reason of a refused Netatmo request always fits one log line, also reads
+  the error format of the webhook endpoint, and carries the error code for the
+  account connection too.
 
 ## [2.6.4] - 2026-12-28
 

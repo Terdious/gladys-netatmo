@@ -30,7 +30,7 @@ your devices and keeps their values up to date.
 - A **Netatmo account**, with your devices already installed and working in the
   Netatmo app (Gladys reads what Netatmo exposes — a device must be online in
   Netatmo first).
-- Gladys Assistant **5.2 or later**.
+- Gladys Assistant **5.3 or later**.
 - Optional: a **Gladys Plus** subscription, only to receive events in real
   time (see _Gladys Plus webhooks_). Without it everything works, refreshed
   every 2 minutes.

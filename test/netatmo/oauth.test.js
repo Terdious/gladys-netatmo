@@ -311,12 +311,15 @@ test('an object-shaped token error ({error: {message}}) surfaces its message', a
     (err) =>
       err.status === 400 &&
       err.transient === false &&
-      err.message === 'Netatmo token endpoint answered 400: Invalid authorization code',
+      err.message === 'Netatmo token endpoint answered 400: Invalid authorization code (code 21)',
   );
 
-  // Without a message, the error object itself is described (never "[object Object]").
+  // Without a message, the code alone (never "[object Object]").
   netatmo.state.overrides['/oauth2/token'] = { status: 400, body: { error: { code: 21 } } };
-  await assert.rejects(connectAccount(), /answered 400: \{"code":21\}$/);
+  await assert.rejects(connectAccount(), /answered 400: code 21$/);
+  // Nothing readable at all.
+  netatmo.state.overrides['/oauth2/token'] = { status: 400, body: {} };
+  await assert.rejects(connectAccount(), /answered 400: unknown error$/);
   assert.equal(oauth.hasTokens(), false);
 });
 
