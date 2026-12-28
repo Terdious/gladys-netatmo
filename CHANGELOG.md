@@ -12,6 +12,12 @@ the notes of the version's GitHub Release.
 
 ### Changed
 
+- **Documentation: migrating from the built-in Netatmo integration** (en, fr,
+  de, es) now says that Gladys will remove the built-in integration in early
+  2027, and that devices can no longer be added to it since Gladys 5.3.7.
+
+### Changed
+
 - A room setpoint sent from Gladys is re-read 3, 10 and 30 seconds after
   Netatmo acknowledged it, stopping as soon as `homestatus` reports it: the
   relay reaches the thermostat or valve after the cloud answered, so a single

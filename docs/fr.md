@@ -1014,6 +1014,13 @@ donc créés comme de nouveaux appareils — mais depuis **Gladys 4.84.1**, vous
 pouvez **migrer** chaque ancien appareil vers son remplaçant et conserver son
 **historique d'états**, ses **scènes** et ses **tableaux de bord**.
 
+> **N'attendez pas :** Gladys annonce que l'intégration Netatmo intégrée sera
+> **supprimée début 2027**. Depuis **Gladys 5.3.7**, ses pages l'indiquent,
+> renvoient vers cette intégration et ne permettent plus d'ajouter d'appareils.
+> Les appareils que vous y avez déjà continuent de fonctionner jusqu'à leur
+> migration, mais le bouton **Migrer** se trouve sur ses pages : utilisez-le
+> avant leur disparition.
+
 ### Avant de commencer
 
 - **Ne supprimez pas vos anciens appareils Netatmo** : la migration part
@@ -1029,7 +1036,9 @@ pouvez **migrer** chaque ancien appareil vers son remplaçant et conserver son
 1. Installez et connectez cette intégration, puis créez vos appareils depuis
    l'onglet **Découverte** : la destination doit exister avant de migrer.
 2. Ouvrez **Intégrations → Netatmo** — l'intégration intégrée, signalée comme
-   dépréciée — puis son onglet **Appareils**.
+   dépréciée — puis son onglet **Appareils**. Son onglet **Découverte Netatmo**
+   est fermé : les nouveaux appareils s'ajoutent uniquement dans cette
+   intégration.
 3. Sur un ancien appareil, cliquez sur **Migrer**.
 4. Choisissez l'**Appareil de destination** : le nouvel appareil, rangé sous
    l'intégration externe Netatmo (la liste se filtre par intégration, pièce et
