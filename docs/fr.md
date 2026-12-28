@@ -33,7 +33,7 @@ découvre vos appareils puis maintient leurs valeurs à jour.
 - Un **compte Netatmo**, avec vos appareils déjà installés et fonctionnels dans
   l'application Netatmo (Gladys lit ce que Netatmo expose — un appareil doit
   d'abord être en ligne dans Netatmo).
-- Gladys Assistant **5.2 ou plus récent**.
+- Gladys Assistant **5.3 ou plus récent**.
 - Optionnel : un abonnement **Gladys Plus**, uniquement pour recevoir les
   événements en temps réel (voir _Webhooks Gladys Plus_). Sans lui, tout
   fonctionne, avec un rafraîchissement toutes les 2 minutes.

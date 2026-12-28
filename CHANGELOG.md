@@ -12,6 +12,15 @@ the notes of the version's GitHub Release.
 
 ### Changed
 
+- **Gladys 5.3.0 or later is required.** An older Gladys keeps the version of
+  the integration it has: update Gladys first.
+- **Sharper camera images**: an image can weigh up to 150 KB again (72 KB since
+  2.6.1), so heavy snapshots are compressed less, or not at all. The limit was
+  there because older Gladys versions could not save a camera with a larger
+  image from the Devices tab; Gladys 5.3.0 fixed it.
+
+### Changed
+
 - A room setpoint sent from Gladys is re-read 3, 10 and 30 seconds after
   Netatmo acknowledged it, stopping as soon as `homestatus` reports it: the
   relay reaches the thermostat or valve after the cloud answered, so a single

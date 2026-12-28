@@ -21,6 +21,7 @@ import {
 import * as featureBuilders from '../src/netatmo/features.js';
 import { SCENE_ACTIONS } from '../src/netatmo/scenes.js';
 import { SCENE_TRIGGER_KEYS } from '../src/netatmo/events.js';
+import { MAX_IMAGE_STRING_SIZE } from '../src/netatmo/camera.js';
 import { WIDGETS, WIDGET_OF_UPDATE } from '../src/netatmo/widgets.js';
 import { SETPOINT_DURATION_LABELS } from '../src/netatmo/roomSetpoint.js';
 
@@ -60,6 +61,10 @@ const CAPABILITY_MIN_GLADYS_VERSION = [5, 1, 0];
 // (checked in the Gladys history: externalIntegration.validateManifest.js).
 const ACTIONS_MIN_GLADYS_VERSION = [4, 85, 0];
 const DEVICES_SOURCE_MIN_GLADYS_VERSION = [4, 86, 1];
+// A camera carrying an image above ~85 KB can only be saved from the Devices
+// tab since 5.3.0 (core PR #3228: a device is saved without its states).
+const SAFE_IMAGE_SIZE_BEFORE_5_3 = 72 * 1024;
+const LARGE_IMAGE_MIN_GLADYS_VERSION = [5, 3, 0];
 const FEATURE_TYPE_MIN_GLADYS_VERSION = {
   'thermostat/preset': [5, 2, 0],
   'text/select': [5, 1, 1],
@@ -226,6 +231,15 @@ test('every feature type the code publishes is known to the minimum Gladys versi
         `${featureType} requires gladys_version >= ${minVersion.join('.')}, got "${manifest.gladys_version}"`,
       );
     }
+  }
+});
+
+test('camera images above 72 KB require Gladys >= 5.3.0', () => {
+  if (MAX_IMAGE_STRING_SIZE > SAFE_IMAGE_SIZE_BEFORE_5_3) {
+    assert.ok(
+      isAtLeast(minGladysVersion(), LARGE_IMAGE_MIN_GLADYS_VERSION),
+      `the camera image budget requires gladys_version >= 5.3.0, got "${manifest.gladys_version}"`,
+    );
   }
 });
 

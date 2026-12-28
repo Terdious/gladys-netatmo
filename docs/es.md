@@ -32,7 +32,7 @@ descubre sus dispositivos y mantiene sus valores actualizados.
 - Una **cuenta Netatmo**, con sus dispositivos ya instalados y funcionando en la
   aplicación Netatmo (Gladys lee lo que Netatmo expone — un dispositivo debe
   estar primero en línea en Netatmo).
-- Gladys Assistant **5.2 o posterior**.
+- Gladys Assistant **5.3 o posterior**.
 - Opcional: una suscripción a **Gladys Plus**, solo para recibir los eventos
   en tiempo real (vea _Webhooks de Gladys Plus_). Sin ella todo funciona, con
   una actualización cada 2 minutos.
