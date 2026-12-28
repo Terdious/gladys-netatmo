@@ -224,6 +224,10 @@ export const SUPPORTED_MODULE_TYPE = {
   NLPO: 'NLPO',
   NLPT: 'NLPT',
   NLPD: 'NLPD',
+  // Legrand roller shutters: NLV, NLLV (the pyatmo fixtures) and NLLM.
+  NLV: 'NLV',
+  NLLV: 'NLLV',
+  NLLM: 'NLLM',
 };
 
 // Virtual devices (issue #57): built by the integration from home-level data
@@ -431,10 +435,20 @@ export const LEGRAND_SWITCH_TYPES = [
   SUPPORTED_MODULE_TYPE.NLPD,
 ];
 
+// Roller shutters (pyatmo ShutterMixin, Home Assistant `cover`): the features
+// and commands of the Bubendorff ones (SHUTTER_MODULE_TYPES), but in the
+// Legrand family (toggle, scopes, gateway).
+export const LEGRAND_SHUTTER_TYPES = [
+  SUPPORTED_MODULE_TYPE.NLV,
+  SUPPORTED_MODULE_TYPE.NLLV,
+  SUPPORTED_MODULE_TYPE.NLLM,
+];
+
 export const LEGRAND_MODULE_TYPES = [
   ...LEGRAND_GATEWAY_TYPES,
   ...LEGRAND_LIGHT_TYPES,
   ...LEGRAND_SWITCH_TYPES,
+  ...LEGRAND_SHUTTER_TYPES,
 ];
 
 // Multi-gang modules (pyatmo SUB_MODULE_SEPARATOR): the double switch NLIS has

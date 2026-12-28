@@ -294,7 +294,7 @@ export function convertDevice(gladys, netatmoDevice, cameraEnrichments, options 
   }
   if (LEGRAND_MODULE_TYPES.includes(model)) {
     // Legrand Home + Control (issue #60): one device per lighting module,
-    // plug or relay; its "plug" is the Legrand gateway, the `bridge` of every
+    // plug, relay or shutter; its "plug" is the Legrand gateway, the `bridge` of every
     // /api/setstate command. The gateway itself and the parent entry of a
     // double switch are not devices.
     const legrand = legrandFeatures(netatmoDevice, nameDevice, externalId);

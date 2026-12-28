@@ -918,7 +918,7 @@ a una pasarela **Home + Control** pasan por la misma API de Netatmo
 > (la biblioteca que usa Home Assistant). Si algo parece incorrecto, envíe un
 > diagnóstico (más abajo).
 
-Cada módulo de iluminación, enchufe o relé se convierte en **un dispositivo**,
+Cada módulo de iluminación, enchufe, relé o persiana se convierte en **un dispositivo**,
 con el nombre que tiene en la aplicación Netatmo:
 
 | Módulos                                                        | Tipos Netatmo                         | Funciones en Gladys                                                   |
@@ -927,6 +927,7 @@ con el nombre que tiene en la aplicación Netatmo:
 | Reguladores                                                    | `NLF`, `NLFN`, `NLFE`, `NLUF`, `NLUO` | **luz encendida / apagada**, **brillo** (0-100 %), potencia (W)       |
 | Enchufes                                                       | `NLP`, `NLPM`, `NLPBS`, `NLC`, `NLUP` | **interruptor encendido / apagado**, potencia (W)                     |
 | Relés                                                          | `NLUI`, `NLPO`, `NLPT`, `NLPD`        | **interruptor encendido / apagado**, potencia (W)                     |
+| Persianas enrollables                                          | `NLV`, `NLLV`, `NLLM`                 | **abrir / cerrar / parar**, **posición** (0-100 %)                    |
 | Pasarela                                                       | `NLG`, `NLGS`                         | no es un dispositivo: todas las órdenes de sus módulos pasan por ella |
 
 (`NLUI` interruptor empotrado, `NLPO` contactor, `NLPT` telerruptor, `NLPD`
@@ -947,6 +948,10 @@ contacto seco.)
   de crearlo.
 - **Interruptor doble** (`NLIS`): cada canal es una luz propia; el
   interruptor en sí no es un dispositivo.
+- **Persianas enrollables:** funcionan como las de Bubendorff. Gladys vuelve a
+  leer la posición unos 30 segundos después de una orden, cuando el motor se ha
+  detenido. Queda por comprobar en hardware real que todos los modelos acepten
+  una posición intermedia.
 - **Contactor** (`NLPO`): solo encendido / apagado; su `contactor_mode` aún no
   se expone.
 - **Insignia inaccesible:** un módulo que Netatmo indica desconectado, o
@@ -963,7 +968,7 @@ contacto seco.)
 
 ### Aún no compatible
 
-Las persianas enrollables (`NLV`, `NLLV`, `NLLM`), los contadores de energía
+Los contadores de energía
 (Ecocompteur `NLE`, `NLPC`, `NLY`, deslastrador `NLPS`), los interruptores y
 mandos inalámbricos (`NLT`, `NLD`, `NLDD`, `NLAS`, `NLAO`, `NLDP`), la
 ventilación (`NLLF`) y la puerta de garaje (`NLJ`) son los próximos pasos del

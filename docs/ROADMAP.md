@@ -126,11 +126,10 @@ forum topic.
   for third-party applications (only the app's private client can, with a
   live session).
 - [#60](https://github.com/Terdious/gladys-netatmo/issues/60) Legrand
-  Home + Control: base, lighting, plugs and relays done (pyatmo fixtures,
+  Home + Control: base, lighting, plugs, relays and shutters done (pyatmo fixtures,
   no real installation tested yet: on / brightness read back, gang and
-  gateway reachability, the dimmer reaction to a brightness while off). Next
-  groups: shutters `NLV` / `NLLV` / `NLLM` (like the Bubendorff ones),
-  energy (`NLE`, `NLPC`, `NLY`, load shedder `NLPS`, and the contactor
+  gateway reachability, the dimmer reaction to a brightness while off, the
+  intermediate positions of a shutter). Next groups: energy (`NLE`, `NLPC`, `NLY`, load shedder `NLPS`, and the contactor
   `contactor_mode`), wireless switches as scene triggers (`NLT`, `NLD`,
   `NLDD`, `NLAS`, `NLAO`, `NLDP`), ventilation `NLLF` and garage door `NLJ`.
 

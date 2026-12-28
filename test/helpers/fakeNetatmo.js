@@ -651,6 +651,7 @@ export const NLPD_ID = '12:34:56:00:01:01:01:b8';
 export const NLPO_ID = '12:34:56:00:01:01:01:b9';
 export const NLT_ID = '12:34:56:80:00:c3:69:3c';
 export const NLV_ID = '12:34:56:00:01:01:01:b3';
+export const NLLV_ID = '12:34:56:00:01:01:01:b4';
 export const NLPC_ID = '12:34:56:00:00:a1:4c:da';
 
 export function addLegrandFixtures(state) {
@@ -662,6 +663,7 @@ export function addLegrandFixtures(state) {
     NLF_ID,
     NLL_ID,
     NLV_ID,
+    NLLV_ID,
     NLIS_ID,
     NLPT_ID,
     NLPD_ID,
@@ -743,6 +745,15 @@ export function addLegrandFixtures(state) {
         id: NLV_ID,
         type: 'NLV',
         name: 'NLV',
+        setup_date: 1673019934,
+        room_id: '1002003001',
+        bridge: NLG_ID,
+        appliance_type: 'rolling_shutter',
+      },
+      {
+        id: NLLV_ID,
+        type: 'NLLV',
+        name: 'NLLV',
         setup_date: 1673019934,
         room_id: '1002003001',
         bridge: NLG_ID,
@@ -877,6 +888,17 @@ export function addLegrandFixtures(state) {
           target_position: 0,
           'target_position:step': 100,
           type: 'NLV',
+          bridge: NLG_ID,
+        },
+        {
+          current_position: 0,
+          firmware_revision: 53,
+          id: NLLV_ID,
+          last_seen: 1746730664,
+          reachable: true,
+          target_position: 10,
+          'target_position:step': 1,
+          type: 'NLLV',
           bridge: NLG_ID,
         },
         {

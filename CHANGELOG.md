@@ -10,6 +10,13 @@ the notes of the version's GitHub Release.
 
 ## [Unreleased]
 
+### Added
+
+- **Legrand Home + Control: roller shutters** (`NLV`, `NLLV`, `NLLM`, issue
+  #60), with the "Legrand Home + Control — preview" option: open, close, stop
+  and position. Built on the pyatmo test data like the rest of the family,
+  feedback from real installations welcome.
+
 ### Changed
 
 - A room setpoint sent from Gladys is re-read 3, 10 and 30 seconds after

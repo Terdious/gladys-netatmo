@@ -52,6 +52,7 @@ import {
   BTICINO_GATEWAY_TYPES,
   BTICINO_LIGHT_SUFFIX,
   LEGRAND_MODULE_TYPES,
+  LEGRAND_SHUTTER_TYPES,
   LEGRAND_ON_SUFFIX,
   LEGRAND_BRIGHTNESS_SUFFIX,
   LEGRAND_REFRESH_DELAY_MS,
@@ -378,8 +379,9 @@ export async function setDeviceValue(
     MONITORING_CAMERA_MODULE_TYPES.includes(device.model) &&
     feature.external_id.endsWith(':monitoring');
   const isThermostatSetpoint = feature.category === DEVICE_FEATURE_CATEGORIES.THERMOSTAT;
+  const isLegrandShutter = LEGRAND_SHUTTER_TYPES.includes(device.model);
   const isShutter =
-    SHUTTER_MODULE_TYPES.includes(device.model) &&
+    (SHUTTER_MODULE_TYPES.includes(device.model) || isLegrandShutter) &&
     feature.category === DEVICE_FEATURE_CATEGORIES.SHUTTER;
   const isBticinoLight =
     BTICINO_MODULE_TYPES.includes(device.model) &&
@@ -409,8 +411,8 @@ export async function setDeviceValue(
     throw new Error(`Missing ${PARAMS.HOME_ID} param on ${device.external_id}`);
   }
 
-  // Roller shutter: setstate on the module, routed through its iDiamant
-  // bridge (mandatory in the module entry, like pyatmo).
+  // Roller shutter: setstate on the module, routed through its iDiamant or
+  // Legrand gateway (mandatory in the module entry, like pyatmo).
   if (isShutter) {
     const bridgeId = getDeviceParam(device, PARAMS.PLUG_ID);
     if (!bridgeId) {
@@ -427,9 +429,15 @@ export async function setDeviceValue(
         bridge: bridgeId,
       });
     } catch (err) {
-      await rethrowFamilyScopeError(gladys, err, CONNECTION_MESSAGES.SHUTTER_SCOPE_MISSING);
+      await rethrowFamilyScopeError(
+        gladys,
+        err,
+        isLegrandShutter
+          ? CONNECTION_MESSAGES.LEGRAND_SCOPE_MISSING
+          : CONNECTION_MESSAGES.SHUTTER_SCOPE_MISSING,
+      );
     }
-    // Netatmo acknowledges with HTTP 200 even when the iDiamant gateway did
+    // Netatmo acknowledges with HTTP 200 even when the gateway did
     // not relay the command (forum report: the shutter never moved, nothing
     // in the logs): the module errors of the answer fail the command.
     const errors = setStateErrorsOf(answer);

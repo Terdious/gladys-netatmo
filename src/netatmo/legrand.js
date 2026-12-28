@@ -1,8 +1,8 @@
 // -----------------------------------------------------------------------------
 // Legrand Home + Control (Céliane / dooxie / Mosaic with Netatmo, issue #60):
-// lighting modules and plugs / relays, from the homesdata / homestatus
-// payloads (pyatmo modules/legrand.py, Home Assistant `light` / `switch` of
-// the netatmo integration).
+// lighting modules, plugs / relays and roller shutters, from the homesdata /
+// homestatus payloads (pyatmo modules/legrand.py, Home Assistant `light` /
+// `switch` / `cover` of the netatmo integration).
 //
 // One Gladys device per module, keyed by its own id; the gateway (NLG / NLGS)
 // is not a device, it is the `bridge` of the commands (plug_id param). The
@@ -25,6 +25,7 @@ import {
   LEGRAND_LIGHT_TYPES,
   LEGRAND_DIMMER_TYPES,
   LEGRAND_SWITCH_TYPES,
+  LEGRAND_SHUTTER_TYPES,
   LEGRAND_MULTI_GANG_TYPES,
   SUB_MODULE_SEPARATOR,
 } from './constants.js';
@@ -33,11 +34,13 @@ import {
   buildFeatureLegrandBrightness,
   buildFeatureLegrandSwitch,
   buildFeatureLegrandPower,
+  buildFeatureShutterState,
+  buildFeatureShutterPosition,
 } from './features.js';
 
 /**
  * Whether a Netatmo module type belongs to the Legrand family of the
- * integration (gateway, lighting, plugs and relays).
+ * integration (gateway, lighting, plugs, relays and roller shutters).
  * @param {unknown} type module type
  * @returns {boolean} true for a supported Legrand type
  */
@@ -103,7 +106,8 @@ export function resolveLegrandReachability(devices) {
 
 /**
  * Features of one Legrand module, from what its payload carries: the light
- * (lighting modules) or the switch (plugs and relays) — always; the
+ * (lighting modules), the switch (plugs and relays) or the state and position
+ * (roller shutters) — always; the
  * brightness of a dimmer when homestatus reports one; the instant power when
  * homestatus reports it. null for a module that is not a device (gateway,
  * multi-gang parent).
@@ -124,6 +128,11 @@ export function legrandFeatures(module, name, externalId) {
     }
   } else if (LEGRAND_SWITCH_TYPES.includes(module.type)) {
     features.push(buildFeatureLegrandSwitch(name, externalId));
+  } else if (LEGRAND_SHUTTER_TYPES.includes(module.type)) {
+    features.push(
+      buildFeatureShutterState(name, externalId),
+      buildFeatureShutterPosition(name, externalId),
+    );
   } else {
     return null;
   }

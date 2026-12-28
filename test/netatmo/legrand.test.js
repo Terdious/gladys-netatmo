@@ -47,6 +47,7 @@ import {
   NLPO_ID,
   NLT_ID,
   NLV_ID,
+  NLLV_ID,
   NLPC_ID,
 } from '../helpers/fakeNetatmo.js';
 
@@ -163,11 +164,13 @@ test('module types: the supported ones, and what stays for the next groups', () 
   for (const type of ['NLUO', 'NLP', 'NLPM', 'NLPBS', 'NLC', 'NLUP', 'NLUI', 'NLPO', 'NLPT']) {
     assert.ok(isLegrandType(type), type);
   }
-  assert.ok(isLegrandType('NLPD'));
-  // Shutters, energy meters, wireless commands, ventilation, garage door:
-  // later groups of issue #60. NLDD is a remote control in pyatmo, NLV a
-  // shutter: neither is a light here.
-  for (const type of ['NLV', 'NLLV', 'NLLM', 'NLE', 'NLPC', 'NLY', 'NLPS', 'NLT', 'NLD']) {
+  for (const type of ['NLPD', 'NLV', 'NLLV', 'NLLM']) {
+    assert.ok(isLegrandType(type), type);
+  }
+  // Energy meters, wireless commands, ventilation, garage door:
+  // later groups of issue #60. NLDD is a remote control in pyatmo, not
+  // a light here.
+  for (const type of ['NLE', 'NLPC', 'NLY', 'NLPS', 'NLT', 'NLD']) {
     assert.equal(getModuleCategory(type, LEGRAND_ONLY).moduleSupported, false, type);
   }
   for (const type of ['NLAS', 'NLAO', 'NLDP', 'NLDD', 'NLLF', 'NLJ']) {
@@ -177,7 +180,7 @@ test('module types: the supported ones, and what stays for the next groups', () 
 
 // --- Discovery ----------------------------------------------------------------
 
-test('discovery: one device per lighting module, plug or relay; no gateway, no NLIS parent', async () => {
+test('discovery: one device per lighting module, plug, relay or shutter; no gateway, no NLIS parent', async () => {
   await discover();
   assert.deepEqual(
     gladys.devices.map((d) => [d.model, d.external_id.slice('ext:netatmo:'.length)]),
@@ -185,6 +188,8 @@ test('discovery: one device per lighting module, plug or relay; no gateway, no N
       ['NLP', NLP_ID],
       ['NLF', NLF_ID],
       ['NLL', NLL_ID],
+      ['NLV', NLV_ID],
+      ['NLLV', NLLV_ID],
       ['NLIS', GANG_2],
       ['NLIS', GANG_1],
       ['NLPT', NLPT_ID],
@@ -194,7 +199,7 @@ test('discovery: one device per lighting module, plug or relay; no gateway, no N
       ['NLFN', NLFN_ID],
     ],
   );
-  for (const id of [NLG_ID, NLIS_ID, NLT_ID, NLV_ID, NLPC_ID]) {
+  for (const id of [NLG_ID, NLIS_ID, NLT_ID, NLPC_ID]) {
     assert.equal(deviceOf(id), undefined, id);
   }
 });
@@ -477,6 +482,58 @@ test('a missing Legrand scope is surfaced on the Configuration screen', async ()
   ]);
 });
 
+test('a roller shutter: state and position, moved through its gateway, read again once moved', async () => {
+  await discover();
+  const nlv = deviceOf(NLV_ID);
+  assert.deepEqual(suffixesOf(nlv), ['state', 'position']);
+  assert.deepEqual(
+    nlv.features.map((f) => [f.category, f.type, f.read_only]),
+    [
+      ['shutter', 'state', false],
+      ['shutter', 'position', false],
+    ],
+  );
+  assert.equal(paramValue(nlv, 'plug_id'), NLG_ID);
+
+  // Closed, half open (no state guessed), then 101: "never instructed".
+  await telemetry.refreshValues(LEGRAND_ONLY);
+  statusOf(NLV_ID).current_position = 50;
+  await telemetry.refreshValues(LEGRAND_ONLY);
+  statusOf(NLV_ID).current_position = 101;
+  await telemetry.refreshValues(LEGRAND_ONLY);
+  assert.deepEqual(stateOf(NLV_ID, 'position'), [0, 50]);
+  assert.deepEqual(stateOf(NLV_ID, 'state'), [-1]);
+
+  const { deps, calls } = commandDeps();
+  for (const [id, suffix, value] of [
+    [NLV_ID, 'state', 1],
+    [NLV_ID, 'state', 0],
+    [NLLV_ID, 'position', 40],
+  ]) {
+    // As Gladys sends it: no model on the device.
+    const { model: _model, ...device } = deviceOf(id);
+    await setDeviceValue(deps, { device, feature: featureOf(id, suffix), value });
+  }
+  assert.deepEqual(
+    netatmo.state.setStateRequests.map((request) => request.home.modules[0]),
+    [
+      { id: NLV_ID, target_position: 100, bridge: NLG_ID },
+      { id: NLV_ID, target_position: -1, bridge: NLG_ID },
+      { id: NLLV_ID, target_position: 40, bridge: NLG_ID },
+    ],
+  );
+  // The motor needs time: the shutter delay, not the 2 s of a light.
+  assert.deepEqual(calls.refresh, [[], [], []]);
+
+  // A missing permission names the Legrand ones, not the Bubendorff ones.
+  netatmo.state.failSetStateWith = { status: 403, body: { error: { code: 13, message: 'scope' } } };
+  gladys.setConnectionStatus = async () => {};
+  await assert.rejects(
+    setDeviceValue(deps, { device: nlv, feature: featureOf(NLV_ID, 'state'), value: -1 }),
+    /Legrand Home \+ Control permissions/,
+  );
+});
+
 test('after a command, the refresh publishes what Netatmo reports — not a stale dedup', async () => {
   await discover();
   await telemetry.refreshValues(LEGRAND_ONLY);
@@ -555,7 +612,7 @@ test('diagnostic: the Legrand family, a module, the gateway and the NLIS parent'
     new RegExp(`- NLG "Prise Control" ${NLG_ID}: supported — no Gladys device \\(Legrand gateway`),
   );
   assert.match(summary, new RegExp(`- NLP "Prise" ${NLP_ID}: supported — device "Prise"`));
-  assert.match(summary, new RegExp(`- NLV "NLV" ${NLV_ID}: not supported`));
+  assert.match(summary, new RegExp(`- NLPC "Consumption meter" ${NLPC_ID}: not supported`));
 
   const plug = await diagnostic({ device_ref: NLP_ID });
   assert.match(plug, /Support: supported \(Legrand family\)/);

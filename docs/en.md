@@ -847,7 +847,7 @@ default) and save.
 > [pyatmo](https://github.com/jabesq-org/pyatmo) test data (the library Home
 > Assistant uses). If something looks wrong, send a diagnostic (below).
 
-Each lighting module, plug or relay becomes **one device**, named after it in
+Each lighting module, plug, relay or roller shutter becomes **one device**, named after it in
 the Netatmo app:
 
 | Modules                                                     | Netatmo types                         | Features in Gladys                                         |
@@ -856,6 +856,7 @@ the Netatmo app:
 | Dimmers                                                     | `NLF`, `NLFN`, `NLFE`, `NLUF`, `NLUO` | **light on / off**, **brightness** (0-100 %), power (W)    |
 | Plugs and outlets                                           | `NLP`, `NLPM`, `NLPBS`, `NLC`, `NLUP` | **switch on / off**, power (W)                             |
 | Relays                                                      | `NLUI`, `NLPO`, `NLPT`, `NLPD`        | **switch on / off**, power (W)                             |
+| Roller shutters                                             | `NLV`, `NLLV`, `NLLM`                 | **open / close / stop**, **position** (0-100 %)            |
 | Gateway                                                     | `NLG`, `NLGS`                         | not a device: every command of its modules goes through it |
 
 (`NLUI` in-wall switch, `NLPO` contactor, `NLPT` latching relay, `NLPD` dry
@@ -873,6 +874,10 @@ contact.)
   re-scan once it is back, before creating it.
 - **Double switch** (`NLIS`): each gang is a light of its own; the switch
   itself is not a device.
+- **Roller shutters** work like the Bubendorff ones: Gladys reads the position
+  again about 30 seconds after a command, once the motor has stopped. Whether
+  every model accepts an intermediate position has not been checked on real
+  hardware yet.
 - **Contactor** (`NLPO`): on / off only; its `contactor_mode` is not exposed
   yet.
 - **Unreachable badge:** a module Netatmo reports offline, or behind an
@@ -888,7 +893,7 @@ contact.)
 
 ### Not supported yet
 
-Roller shutters (`NLV`, `NLLV`, `NLLM`), energy meters (Ecocompteur `NLE`,
+Energy meters (Ecocompteur `NLE`,
 `NLPC`, `NLY`, load shedder `NLPS`), wireless switches and remotes (`NLT`,
 `NLD`, `NLDD`, `NLAS`, `NLAO`, `NLDP`), ventilation (`NLLF`) and garage door
 (`NLJ`) are the next steps of
