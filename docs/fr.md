@@ -144,7 +144,18 @@ extérieure. Baissez-la si le direct saccade ou tarde à démarrer, surtout à
 distance via Gladys Plus.
 
 Les valeurs sont rafraîchies toutes les **2 minutes** (limites d'API Netatmo),
-ou en quelques secondes avec les webhooks Gladys Plus.
+ou en quelques secondes avec les webhooks Gladys Plus. Pour économiser les
+requêtes Netatmo, ce qui change lentement est lu moins souvent :
+
+- toutes les **10 minutes** : les valeurs que seul le service météo fournit
+  (minimum et maximum du jour), le Home Coach, ainsi que la batterie et la
+  température propre du thermostat — Netatmo ne reçoit lui-même les mesures
+  d'une station que toutes les 10 minutes environ ;
+- toutes les **30 minutes** : les noms, les pièces et les plannings de
+  chauffage.
+
+Un scan dans l'onglet **Découverte** ou l'enregistrement de la configuration
+relit tout immédiatement.
 
 ---
 
@@ -1080,6 +1091,12 @@ peut être relancée : elle ne déplace que ce qui reste.
   valeur fraîche. Rien à faire : les deux disparaissent d'eux-mêmes à la
   première actualisation complète. Si cela dure, les **Logs** de l'intégration
   nomment l'API en échec.
+- **Statut « Netatmo refuse d'autres requêtes pour l'instant » :** votre compte
+  a atteint le nombre de requêtes que Netatmo autorise par heure.
+  L'actualisation fait une pause (15 minutes sauf indication de Netatmo, une
+  heure au plus), puis reprend seule ; les commandes partent toujours. Le
+  **Diagnostic d'un appareil** affiche les requêtes de la dernière heure. Les
+  autres logiciels qui utilisent la même application Netatmo comptent aussi.
 - **Une valeur de caméra ou une commande monitoring échoue une fois avec un
   message « reconnecter » :** votre autorisation Netatmo n'a pas le scope
   caméra — reconnectez votre compte.

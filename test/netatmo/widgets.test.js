@@ -23,7 +23,12 @@ import {
   refreshWidgets,
   requestRefresh,
 } from '../../src/netatmo/widgets.js';
-import { startFakeNetatmo, addIndoorCameraAdvance, NPC_ID } from '../helpers/fakeNetatmo.js';
+import {
+  startFakeNetatmo,
+  addIndoorCameraAdvance,
+  NPC_ID,
+  EVERY_LOAD,
+} from '../helpers/fakeNetatmo.js';
 
 const config = normalizeConfig({ security_api: 'true' });
 
@@ -60,7 +65,7 @@ beforeEach(async () => {
       this.nudges.push(key);
     },
   };
-  telemetry = createTelemetry({ gladys, client, loadTtlMs: 0 });
+  telemetry = createTelemetry({ gladys, client, loadTtlMs: 0, pacing: EVERY_LOAD });
   // The user created every discovered device, then a cycle ran (images too).
   gladys.devices = await telemetry.syncDiscovery(config);
   await telemetry.refreshValues(config);

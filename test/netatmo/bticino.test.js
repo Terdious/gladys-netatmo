@@ -42,6 +42,7 @@ import {
   BNDL_ID,
   BNSL_ID,
   BNCS_ID,
+  EVERY_LOAD,
 } from '../helpers/fakeNetatmo.js';
 
 // Only the BTicino family: no other module of the default fixtures is
@@ -87,6 +88,7 @@ beforeEach(async () => {
     gladys,
     client,
     loadTtlMs: 0,
+    pacing: EVERY_LOAD,
     bticinoDiagnostic: createBticinoDiagnostic({ logger: fakeLogger() }),
   });
 });

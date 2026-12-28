@@ -498,6 +498,16 @@ function eventsPollLine(poll) {
   }${poll.lastError ? `, last error: ${poll.lastError}` : ''}`;
 }
 
+/** The Netatmo calls of the last hour (issue #89). */
+function usageLine(usage) {
+  const endpoints = usage.endpoints.map(({ endpoint, count }) => `${endpoint} ${count}`).join(', ');
+  return `  Netatmo API calls in the last hour: ${usage.total}${endpoints ? ` (${endpoints})` : ''}, ${
+    usage.refusals
+  } refused for the usage limit${
+    usage.pausedUntil ? `, polling paused until ${timeOf(usage.pausedUntil)}` : ''
+  }`;
+}
+
 /** The header shared by both reports: versions, families, scopes, health. */
 function headerLines(ctx) {
   const { config, scopes, health, webhook, loadError, load } = ctx;
@@ -529,6 +539,9 @@ function headerLines(ctx) {
     );
   }
   lines.push(`  Degraded: ${health.degraded ?? 'no'}`);
+  if (ctx.usage) {
+    lines.push(usageLine(ctx.usage));
+  }
   lines.push(
     `  Webhook (Gladys Plus): ${webhook.registered ? 'registered at Netatmo' : 'not registered (poll only)'}, last event received ${timeOf(webhook.history.lastAt())}, ${webhook.history.total()} since start`,
   );
@@ -708,7 +721,7 @@ function summaryLines(ctx, modules) {
  * Build the diagnostic report.
  * @param {object} ctx `{gladys, config, version, now, scopes: {requested,
  *   granted, missing}, load, loadError, health, webhook: {registered, history},
- *   eventsPoll?: eventsPoll.status()}`
+ *   eventsPoll?: eventsPoll.status(), usage?: client.getUsage()}`
  * @param {object} fields the action fields (`device`, `device_ref`)
  * @returns {string} the plain-text report
  */
@@ -757,7 +770,7 @@ export function buildDiagnosticReport(ctx, fields = {}) {
  * cache; the last load when it fails), the report, also logged at info
  * level for a user who cannot copy from the screen.
  * @param {object} deps `{gladys, oauth, telemetry, webhooks, webhookHistory,
- *   eventsPoll?, getConfig, logger?, now?}`
+ *   eventsPoll?, client?, getConfig, logger?, now?}`
  * @param {object} fields the action fields
  * @returns {Promise<string>} the report
  */
@@ -769,6 +782,7 @@ export async function runDeviceDiagnostic(deps, fields = {}) {
     webhooks,
     webhookHistory,
     eventsPoll,
+    client,
     getConfig,
     logger = defaultLogger,
     now = Date.now,
@@ -812,6 +826,7 @@ export async function runDeviceDiagnostic(deps, fields = {}) {
         check: oauth.hasTokens() && webhooks?.check ? await webhooks.check() : null,
       },
       eventsPoll: eventsPoll?.status() ?? null,
+      usage: client?.getUsage?.() ?? null,
     },
     fields,
   );

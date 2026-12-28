@@ -9,7 +9,9 @@
 // Doctrine "trigger, not data": events arrive duplicated, late or out of order,
 // and their payloads are partial — a webhook event only TRIGGERS a refresh
 // through the Netatmo API (the poll stays the source of truth), it is never
-// applied as a state. A burst of events is debounced into a single refresh.
+// applied as a state. A burst of events is debounced into a single refresh, of
+// the homes the events are about, and two refreshes keep a minimum spacing
+// (issue #89): an event never costs the calls of a full account load.
 //
 // Availability degrades cleanly: no Gladys Plus linked (getWebhooks.available
 // false), or an older core without the endpoint → we stay on poll only.
@@ -17,7 +19,7 @@
 
 import { createLogger } from '@gladysassistant/integration-sdk';
 
-import { WEBHOOK_KEY, WEBHOOK_DEBOUNCE_MS } from './constants.js';
+import { WEBHOOK_KEY, WEBHOOK_DEBOUNCE_MS, WEBHOOK_MIN_SPACING_MS } from './constants.js';
 
 const logger = createLogger({ name: 'netatmo-webhooks' });
 
@@ -26,9 +28,11 @@ const logger = createLogger({ name: 'netatmo-webhooks' });
  * @param {object} deps dependencies
  * @param {object} deps.gladys SDK instance (getWebhooks)
  * @param {object} deps.client Netatmo API client (addWebhook/dropWebhook)
- * @param {() => Promise<void>} deps.refresh refresh triggered by an event
+ * @param {(what: {homeIds: string[]|null, topology: boolean, state: boolean})
+ *   => Promise<void>} deps.refresh refresh triggered by the events (see handleEvent)
  * @param {number} [deps.debounceMs] debounce window (tests)
  * @param {{setTimeout: Function, clearTimeout: Function}} [deps.timers] injectable timers (tests)
+ * @param {() => number} [deps.now] clock (tests)
  */
 export function createWebhooks({
   gladys,
@@ -36,8 +40,13 @@ export function createWebhooks({
   refresh,
   debounceMs = WEBHOOK_DEBOUNCE_MS,
   timers = { setTimeout, clearTimeout },
+  now = Date.now,
 }) {
   let debounceTimer = null;
+  // When the armed refresh runs, and what it covers.
+  let dueAt = null;
+  let pending = null;
+  let lastRefreshAt = -Infinity;
   let registered = false;
   // URL handed to Netatmo by the last successful registration.
   let registeredUrl = null;
@@ -78,22 +87,58 @@ export function createWebhooks({
     }
   }
 
+  /** Run the armed refresh with everything the events asked for. */
+  async function run() {
+    const what = pending;
+    debounceTimer = null;
+    pending = null;
+    lastRefreshAt = now();
+    try {
+      await refresh({
+        homeIds: what.homeIds ? [...what.homeIds] : null,
+        topology: what.topology,
+        state: what.state,
+      });
+    } catch (err) {
+      logger.warn(`Webhook-triggered refresh failed: ${err.message}`);
+    }
+  }
+
   /**
    * Handle one relayed webhook event: debounce a refresh (never apply the
-   * payload). Fire-and-forget mode — the resolved value is ignored.
+   * payload). The events arriving before it runs join it; the most urgent one
+   * decides when. Fire-and-forget mode — the resolved value is ignored.
+   * @param {object} [need] what the event needs (events.js refreshNeedOf)
+   * @param {string} [need.homeId] the home concerned, every home when unknown
+   * @param {boolean} [need.topology] the homes themselves changed (homesdata)
+   * @param {boolean} [need.state] an API state changed (false: only the camera
+   *   snapshots have something new)
+   * @param {number} [need.minSpacingMs] minimum delay since the last refresh
    */
-  function handleEvent() {
-    if (debounceTimer) {
-      return; // a refresh is already scheduled for this burst
-    }
-    debounceTimer = timers.setTimeout(async () => {
-      debounceTimer = null;
-      try {
-        await refresh();
-      } catch (err) {
-        logger.warn(`Webhook-triggered refresh failed: ${err.message}`);
+  function handleEvent({
+    homeId,
+    topology = false,
+    state = true,
+    minSpacingMs = WEBHOOK_MIN_SPACING_MS,
+  } = {}) {
+    pending ??= { homeIds: new Set(), topology: false, state: false };
+    pending.topology ||= topology;
+    if (state) {
+      pending.state = true;
+      if (!homeId) {
+        pending.homeIds = null;
       }
-    }, debounceMs);
+      pending.homeIds?.add(homeId);
+    }
+    const at = Math.max(now() + debounceMs, lastRefreshAt + minSpacingMs);
+    if (debounceTimer) {
+      if (dueAt <= at) {
+        return; // a refresh is already scheduled for this burst
+      }
+      timers.clearTimeout(debounceTimer);
+    }
+    dueAt = at;
+    debounceTimer = timers.setTimeout(run, at - now());
   }
 
   /** Cancel a pending debounced refresh (on disconnect / shutdown). */
@@ -102,6 +147,7 @@ export function createWebhooks({
       timers.clearTimeout(debounceTimer);
       debounceTimer = null;
     }
+    pending = null;
   }
 
   /** Best-effort drop of the Netatmo webhook (only when one was registered). */

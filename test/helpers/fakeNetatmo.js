@@ -1417,3 +1417,10 @@ export async function startFakeNetatmo({ expiresIn = 10800 } = {}) {
     },
   };
 }
+
+/**
+ * Pacing of a telemetry engine reading every endpoint at every load: for the
+ * tests that change the fixtures between two loads. The paces themselves are
+ * tested in pacedReads.test.js.
+ */
+export const EVERY_LOAD = { intervals: {}, homeStatusMinAgeMs: 0 };

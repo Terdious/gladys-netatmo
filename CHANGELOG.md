@@ -10,6 +10,29 @@ the notes of the version's GitHub Release.
 
 ## [Unreleased]
 
+### Added
+
+- **Netatmo's usage limit is handled**: when Netatmo refuses requests because
+  the hourly limit is reached, the integration pauses its reads (15 minutes
+  unless Netatmo says otherwise, an hour at most) instead of insisting, says so
+  on the Configuration screen, then resumes by itself. Commands are still sent.
+- The **Device diagnostic** shows the Netatmo requests of the last hour, per
+  endpoint, and how many were refused for the limit.
+
+### Changed
+
+- **Half as many Netatmo requests** (Netatmo lowers its limits on 1 March
+  2027): about 75 per hour instead of 150 for a home with heating, a weather
+  station and a camera. Live states are still read every 2 minutes; names, rooms
+  and heating schedules every 30 minutes; the Home Coach, the daily minimum and
+  maximum of a weather station, and the battery and own temperature of a
+  thermostat every 10 minutes. A scan or a configuration save reads everything
+  at once.
+- **A webhook event no longer reloads the whole account**: a detection costs no
+  request (it only refreshes the camera image), any other event reads the state
+  of its home alone. Refreshes caused by a stream of events are spaced: at least
+  10 seconds apart, a minute for temperature, boiler and shutter motor reports.
+
 ### Changed
 
 - A room setpoint sent from Gladys is re-read 3, 10 and 30 seconds after

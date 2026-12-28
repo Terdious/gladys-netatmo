@@ -48,6 +48,7 @@ import {
   NLT_ID,
   NLV_ID,
   NLPC_ID,
+  EVERY_LOAD,
 } from '../helpers/fakeNetatmo.js';
 
 // Only the Legrand family: every discovered device is a Legrand one.
@@ -84,7 +85,7 @@ beforeEach(async () => {
     async publishCameraImage() {},
     requestWidgetRefresh() {},
   };
-  telemetry = createTelemetry({ gladys, client, loadTtlMs: 0 });
+  telemetry = createTelemetry({ gladys, client, loadTtlMs: 0, pacing: EVERY_LOAD });
 });
 
 afterEach(async () => {

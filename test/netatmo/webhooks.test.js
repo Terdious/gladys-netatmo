@@ -112,6 +112,58 @@ test('a burst of events triggers a single debounced refresh (trigger, not data)'
   assert.equal(refreshCount, 2);
 });
 
+test('the events of a burst share one refresh of their homes, spaced from the last one', async () => {
+  let time = 1_000_000;
+  const refreshes = [];
+  const armed = [];
+  const webhooks = createWebhooks({
+    gladys: {},
+    client,
+    refresh: async (what) => refreshes.push(what),
+    now: () => time,
+    timers: {
+      setTimeout: (fn, delay) => armed.push({ fn, at: time + delay }) && armed.at(-1),
+      clearTimeout: (timer) => armed.splice(armed.indexOf(timer), 1),
+    },
+  });
+  const flush = async () => {
+    const [timer] = armed.splice(0, 1);
+    const delay = timer.at - time;
+    time = timer.at;
+    await timer.fn();
+    return delay;
+  };
+
+  // A detection (snapshots only), then two states: 2 s after the first one.
+  webhooks.handleEvent({ homeId: 'home-1', state: false });
+  webhooks.handleEvent({ homeId: 'home-1' });
+  webhooks.handleEvent({ homeId: 'home-2', topology: true });
+  assert.equal(armed.length, 1);
+  assert.equal(await flush(), 2000);
+  assert.deepEqual(refreshes.pop(), {
+    homeIds: ['home-1', 'home-2'],
+    topology: true,
+    state: true,
+  });
+
+  // A device_event waits for its spacing; a more urgent event brings the
+  // refresh forward, for both.
+  webhooks.handleEvent({ homeId: 'home-1', minSpacingMs: 60_000 });
+  assert.equal(armed[0].at - time, 60_000);
+  time += 3000;
+  webhooks.handleEvent({ homeId: 'home-2', minSpacingMs: 10_000 });
+  assert.equal(armed.length, 1);
+  assert.equal(await flush(), 7000);
+  assert.deepEqual(refreshes.pop().homeIds, ['home-1', 'home-2']);
+
+  // A home unknown to one event: every home.
+  webhooks.handleEvent({ homeId: 'home-1' });
+  webhooks.handleEvent();
+  webhooks.handleEvent({ homeId: 'home-2' });
+  await flush();
+  assert.deepEqual(refreshes.pop(), { homeIds: null, topology: false, state: true });
+});
+
 test('drop() removes the Netatmo webhook only when one was registered', async () => {
   const gladys = {
     getWebhooks: async () => ({

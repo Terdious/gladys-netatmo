@@ -199,11 +199,11 @@ export async function loadDeviceDetails(client, config, homeData, bticinoDiagnos
       ...modulesHomestatus.find((mod) => mod.id === module.bridge),
     };
     const device = {
-      ...module,
       ...moduleHomeData,
-      // Legrand (issue #60): the live state is homestatus' — a homesdata
-      // entry carrying `on` / `brightness` too (pyatmo fixture) never hides it.
-      ...(LEGRAND_MODULE_TYPES.includes(module.type) && module !== moduleHomeData ? module : {}),
+      // The live state is homestatus': a homesdata entry carrying one too
+      // (`on` / `brightness` of the Legrand pyatmo fixture) never hides it,
+      // even less since homesdata is not read at every load (issue #89).
+      ...module,
       home: homeId,
       room: Object.keys(roomDevice).length === 0 ? {} : roomDevice,
       plug: Object.keys(plugDevice).length === 0 ? undefined : plugDevice,
@@ -447,6 +447,19 @@ export async function loadHomeCoachDetails(client, config) {
   return homeCoachs;
 }
 
+/**
+ * Log a family whose read failed. Not an error while the usage limit pauses
+ * the polling: the client said so once, every load of the pause would repeat it.
+ */
+function logFailedRead(endpoint, err) {
+  const line = `${endpoint} load failed: ${err.message}`;
+  if (err.rateLimited) {
+    logger.debug(line);
+  } else {
+    logger.error(line);
+  }
+}
+
 /** Netatmo 403 "scope rights" refusal (error code 13), see client.js. */
 function isScopeRefusal(err) {
   return err?.status === 403 && err?.body?.error?.code === 13;
@@ -665,9 +678,22 @@ export async function loadAccount(client, config) {
       listDevices = results.filter(Boolean).flat();
     } catch (err) {
       failed.push('homes');
-      logger.error(`homesdata load failed: ${err.message}`);
+      logFailedRead('homesdata', err);
     }
   }
+
+  // The legacy endpoints below may answer from up to 10 minutes ago (issue
+  // #89, pacedReads.js): they complete a module, the fields homestatus just
+  // reported for it (reachability, battery, signal) stay homestatus'.
+  const liveModules = new Map(
+    rawHomes.flatMap((home) => home.homestatus.map((module) => [module.id, module])),
+  );
+  const complete = (device, legacy, extra = {}) => ({
+    ...device,
+    ...legacy,
+    ...liveModules.get(netatmoId(device)),
+    ...extra,
+  });
 
   if (config.energy_api) {
     try {
@@ -680,13 +706,15 @@ export async function loadAccount(client, config) {
           const plugEnergy = plugs.find((plug) => plug._id === id);
           const thermostat = thermostats.find((t) => t._id === id);
           if (plugEnergy) {
-            merged = { ...merged, ...plugEnergy };
+            merged = complete(merged, plugEnergy);
           }
           if (thermostat) {
             const plugThermostat = plugs
               .map(({ modules: _modules, ...rest }) => rest)
               .find((plug) => plug._id === merged.bridge);
-            merged = { ...merged, ...thermostat, plug: { ...merged.plug, ...plugThermostat } };
+            merged = complete(merged, thermostat, {
+              plug: { ...plugThermostat, ...merged.plug },
+            });
           }
           return merged;
         });
@@ -708,7 +736,7 @@ export async function loadAccount(client, config) {
       }
     } catch (err) {
       failed.push('energy');
-      logger.error(`getthermostatsdata load failed: ${err.message}`);
+      logFailedRead('getthermostatsdata', err);
     }
   }
 
@@ -723,18 +751,16 @@ export async function loadAccount(client, config) {
           const id = netatmoId(device);
           const weatherStation = weatherStations.find((station) => station._id === id);
           if (weatherStation) {
-            return { ...device, ...weatherStation };
+            return complete(device, weatherStation);
           }
           const moduleWeatherStation = modulesWeatherStations.find((mod) => mod._id === id);
           if (moduleWeatherStation) {
             const plugModuleWeatherStation = weatherStations
               .map(({ modules: _modules, ...rest }) => rest)
               .find((station) => station._id === device.bridge);
-            return {
-              ...device,
-              ...moduleWeatherStation,
-              plug: { ...device.plug, ...plugModuleWeatherStation },
-            };
+            return complete(device, moduleWeatherStation, {
+              plug: { ...plugModuleWeatherStation, ...device.plug },
+            });
           }
           return device;
         });
@@ -759,7 +785,7 @@ export async function loadAccount(client, config) {
       }
     } catch (err) {
       failed.push('weather');
-      logger.error(`getstationsdata load failed: ${err.message}`);
+      logFailedRead('getstationsdata', err);
     }
   }
 
@@ -788,7 +814,7 @@ export async function loadAccount(client, config) {
         );
       } else {
         failed.push('aircare');
-        logger.error(`gethomecoachsdata load failed: ${err.message}`);
+        logFailedRead('gethomecoachsdata', err);
       }
     }
   }

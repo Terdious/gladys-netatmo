@@ -293,6 +293,26 @@ test('enabling the roller shutters surfaces them, and a command reaches setstate
   });
 });
 
+test('webhook events read again the homestatus of their home only (issue #89)', async () => {
+  const states = () =>
+    netatmo.state.apiRequests
+      .map(({ path }) => path)
+      .filter((path) => /homesdata|homestatus|getstationsdata|getthermostatsdata/.test(path));
+  // Let the refreshes of the previous tests end.
+  await integration.telemetry.refreshNow(integration.getConfig());
+  netatmo.state.apiRequests.length = 0;
+  for (const event of ['NACamera-movement', 'NSD-smoke', 'NACamera-off']) {
+    core.send(EXTERNAL_INTEGRATION.WEBHOOK_RECEIVED, {
+      webhook_key: 'events',
+      method: 'POST',
+      body: JSON.stringify({ push_type: event, camera_id: 'camera-1', home_id: 'home-1' }),
+    });
+  }
+  await waitFor(() => states().length > 0, { timeout: 5000 });
+  await integration.telemetry.refreshNow(integration.getConfig(), { homeIds: [] });
+  assert.deepEqual(states(), ['/api/homestatus?home_id=home-1']);
+});
+
 test('the BTicino toggle surfaces the door entry modules and logs their webhooks (issue #59)', async () => {
   const webhookCalls = [];
   const diagnosticCalls = [];
