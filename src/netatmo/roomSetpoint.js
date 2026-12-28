@@ -227,13 +227,29 @@ export function endtimeForDuration(duration, { home, roomId, now = Date.now }) {
   return {};
 }
 
-/** Netatmo refused the request for its endtime (out of its range). */
+// What setroomthermpoint refuses besides the endtime, when its message says so.
+const OTHER_PARAMETER_PATTERN = /mode|room|home|temp/i;
+
+/**
+ * Netatmo refused the request for its endtime (out of its range). Code 21 is
+ * its generic "invalid parameter" code: `Invalid mode (code 21)`, a room
+ * refused `off`, is not about the endtime and trying shorter ones would only
+ * repeat the refusal. A code 21 naming no other parameter still counts: the
+ * exact text of an endtime refusal is not documented, and taking it for
+ * another error would lose the setpoint.
+ * @param {Error & {status?: number, body?: object}} err error of the API client
+ * @returns {boolean} true when a shorter endtime is worth trying
+ */
 export function isInvalidEndtimeError(err) {
   if (!(err?.status >= 400 && err.status < 500) || err.status === 401 || err.status === 403) {
     return false;
   }
   const error = err.body?.error ?? {};
-  return /end.?time/i.test(String(error.message ?? '')) || error.code === 21;
+  const message = String(error.message ?? '');
+  if (/end.?time/i.test(message)) {
+    return true;
+  }
+  return error.code === 21 && !OTHER_PARAMETER_PATTERN.test(message);
 }
 
 // The longest `no_end` step Netatmo accepted (the next ones start there).

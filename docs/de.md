@@ -32,7 +32,7 @@ Konto, und Gladys erkennt deine Geräte und hält ihre Werte aktuell.
 - Ein **Netatmo-Konto**, bei dem deine Geräte bereits in der Netatmo-App
   installiert sind und funktionieren (Gladys liest, was Netatmo bereitstellt —
   ein Gerät muss zuerst in Netatmo online sein).
-- Gladys Assistant **5.2 oder neuer**.
+- Gladys Assistant **5.3 oder neuer**.
 - Optional: ein **Gladys-Plus**-Abo, nur um Ereignisse in Echtzeit zu
   empfangen (siehe _Gladys-Plus-Webhooks_). Ohne Abo funktioniert alles, mit
   einer Aktualisierung alle 2 Minuten.
@@ -1021,6 +1021,13 @@ daher als neue Geräte angelegt — seit **Gladys 4.84.1** kannst du aber jedes
 alte Gerät auf sein neues Gegenstück **migrieren** und dabei seinen
 **Zustandsverlauf**, seine **Szenen** und seine **Dashboards** behalten.
 
+> **Warte nicht:** Gladys kündigt an, dass die integrierte Netatmo-Integration
+> **Anfang 2027 entfernt** wird. Seit **Gladys 5.3.7** weisen ihre Seiten darauf
+> hin, verlinken auf diese Integration und lassen keine neuen Geräte mehr zu.
+> Die Geräte, die du dort schon hast, funktionieren bis zur Migration weiter,
+> die Schaltfläche **Migrieren** befindet sich aber auf ihren Seiten: Nutze
+> sie, bevor diese verschwinden.
+
 ### Bevor du beginnst
 
 - **Lösche deine alten Netatmo-Geräte nicht**: Die Migration geht von ihnen aus.
@@ -1034,7 +1041,9 @@ alte Gerät auf sein neues Gegenstück **migrieren** und dabei seinen
 1. Installiere und verbinde diese Integration und lege dann deine Geräte im Tab
    **Entdecken** an: Das Ziel muss vor der Migration existieren.
 2. Öffne **Integrationen → Netatmo** — die integrierte, als veraltet
-   gekennzeichnete Integration — und dann ihren Tab **Geräte**.
+   gekennzeichnete Integration — und dann ihren Tab **Geräte**. Ihr Tab
+   **Netatmo-Entdeckung** ist geschlossen: Neue Geräte werden nur noch in
+   dieser Integration hinzugefügt.
 3. Klicke bei einem alten Gerät auf **Migrieren**.
 4. Wähle das **Zielgerät**: das neue Gerät, aufgeführt unter der externen
    Netatmo-Integration (die Liste lässt sich nach Integration, Raum und Name

@@ -195,6 +195,33 @@ test('isInvalidEndtimeError: a 4xx naming the endtime or Netatmo "invalid argume
   assert.equal(isInvalidEndtimeError(error(400, { error: { code: 10 } })), false);
   assert.equal(isInvalidEndtimeError(error(500, { error: { code: 21 } })), false);
   assert.equal(isInvalidEndtimeError(new Error('network')), false);
+  // Code 21 is Netatmo's generic "invalid parameter": not the endtime when the
+  // message names another one, still the endtime when it names none.
+  for (const message of ['Invalid mode', 'Invalid home id', 'Invalid room_id', 'Invalid temp']) {
+    assert.equal(isInvalidEndtimeError(error(400, { error: { code: 21, message } })), false);
+  }
+  assert.equal(isInvalidEndtimeError(error(400, { error: { code: 21 } })), true);
+  const both = { code: 21, message: 'Invalid endtime for this mode' };
+  assert.equal(isInvalidEndtimeError(error(400, { error: both })), true);
+});
+
+test('sendRoomThermpoint "no end": a refused mode fails at once, no shorter endtime tried', async () => {
+  resetNoEndClamp();
+  let calls = 0;
+  const client = {
+    async setRoomThermpoint() {
+      calls += 1;
+      throw Object.assign(new Error('answered 400: Invalid mode (code 21)'), {
+        status: 400,
+        body: { error: { code: 21, message: 'Invalid mode' } },
+      });
+    },
+  };
+  await assert.rejects(
+    sendRoomThermpoint(client, { homeId: 'h', roomId: 'r', mode: 'off', noEnd: true }),
+    /Invalid mode/,
+  );
+  assert.equal(calls, 1);
 });
 
 test('sendRoomThermpoint "no end": 30 days, shorter after an endtime refusal (remembered), never lost', async () => {

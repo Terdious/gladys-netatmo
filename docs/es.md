@@ -32,7 +32,7 @@ descubre sus dispositivos y mantiene sus valores actualizados.
 - Una **cuenta Netatmo**, con sus dispositivos ya instalados y funcionando en la
   aplicación Netatmo (Gladys lee lo que Netatmo expone — un dispositivo debe
   estar primero en línea en Netatmo).
-- Gladys Assistant **5.2 o posterior**.
+- Gladys Assistant **5.3 o posterior**.
 - Opcional: una suscripción a **Gladys Plus**, solo para recibir los eventos
   en tiempo real (vea _Webhooks de Gladys Plus_). Sin ella todo funciona, con
   una actualización cada 2 minutos.
@@ -1018,6 +1018,12 @@ lo que se crean como dispositivos nuevos — pero desde **Gladys 4.84.1** puede
 **migrar** cada dispositivo antiguo a su sustituto y conservar su **historial de
 estados**, sus **escenas** y sus **paneles**.
 
+> **No espere:** Gladys anuncia que la integración Netatmo integrada **se
+> eliminará a principios de 2027**. Desde **Gladys 5.3.7**, sus páginas lo
+> indican, enlazan a esta integración y ya no permiten añadir dispositivos. Los
+> dispositivos que ya tiene allí siguen funcionando hasta que los migre, pero
+> el botón **Migrar** está en sus páginas: úselo antes de que desaparezcan.
+
 ### Antes de empezar
 
 - **No elimine sus antiguos dispositivos Netatmo**: la migración parte de ellos.
@@ -1032,7 +1038,9 @@ estados**, sus **escenas** y sus **paneles**.
 1. Instale y conecte esta integración y luego cree sus dispositivos desde la
    pestaña **Descubrir**: el destino debe existir antes de migrar.
 2. Abra **Integraciones → Netatmo** — la integración integrada, marcada como
-   obsoleta — y luego su pestaña **Dispositivos**.
+   obsoleta — y luego su pestaña **Dispositivos**. Su pestaña
+   **Descubrimiento Netatmo** está cerrada: los nuevos dispositivos solo se
+   añaden en esta integración.
 3. En un dispositivo antiguo, haga clic en **Migrar**.
 4. Elija el **Dispositivo de destino**: el nuevo dispositivo, listado bajo la
    integración externa Netatmo (la lista se puede filtrar por integración,

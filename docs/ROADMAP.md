@@ -70,6 +70,8 @@
   at 72 KB, PR #84); concrete step-by-step user documentation and
   Configuration texts — Open API key, redirect address, discovery (forum
   feedback, PR #83).
+- **Next release**: camera image budget back to 150 KB, Gladys >= 5.3.0
+  (core PR GladysAssistant/Gladys#3228).
 - Upstream, shipped in Gladys: live-stream latency (GladysAssistant/Gladys#2698,
   4.84.1, see #11), device migration with history
   (GladysAssistant/Gladys#2737, 4.84.1, hardened in #2778).
@@ -110,8 +112,6 @@ forum topic.
   HTTP bridge inside the integration that `CAMERA_URL` points to.
 - Floodlight mode as one feature: proposed core light operating-mode type
   (off / on / auto); the two provisional features (#56) will be migrated.
-- Camera image budget back to 150 KB (held at 72 KB so a camera can be
-  saved from the Devices tab) — core PR GladysAssistant/Gladys#3228.
 - [#41](https://github.com/Terdious/gladys-netatmo/issues/41) Siren control
   — blocked: the public API rejects `siren_status`.
 

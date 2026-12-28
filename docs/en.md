@@ -30,7 +30,7 @@ your devices and keeps their values up to date.
 - A **Netatmo account**, with your devices already installed and working in the
   Netatmo app (Gladys reads what Netatmo exposes — a device must be online in
   Netatmo first).
-- Gladys Assistant **5.2 or later**.
+- Gladys Assistant **5.3 or later**.
 - Optional: a **Gladys Plus** subscription, only to receive events in real
   time (see _Gladys Plus webhooks_). Without it everything works, refreshed
   every 2 minutes.
@@ -940,6 +940,12 @@ as new devices — but since **Gladys 4.84.1** you can **migrate** each old devi
 to its new counterpart and keep its **state history**, its **scenes** and its
 **dashboards**.
 
+> **Do not wait:** Gladys announces that the built-in Netatmo integration will
+> be **removed in early 2027**. Since **Gladys 5.3.7** its pages say so, link to
+> this integration, and no longer let you add devices. The devices you already
+> have there keep working until you migrate them, but the **Migrate** button is
+> on its pages: use it before they go away.
+
 ### Before you start
 
 - **Do not delete your old Netatmo devices**: the migration starts from them.
@@ -953,7 +959,8 @@ to its new counterpart and keep its **state history**, its **scenes** and its
 1. Install and connect this integration, then create your devices from the
    **Discover** tab: the destination must exist before you migrate.
 2. Open **Integrations → Netatmo** — the built-in integration, flagged as
-   deprecated — then its **Devices** tab.
+   deprecated — then its **Devices** tab. Its **Netatmo Discovery** tab is
+   closed: new devices are added in this integration only.
 3. On an old device, click **Migrate**.
 4. Pick the **Destination device**: the new device, listed under the external
    Netatmo integration (the list can be filtered by integration, room and

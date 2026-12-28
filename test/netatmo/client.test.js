@@ -202,6 +202,15 @@ test('describeApiError: message and code, either alone, a string, nothing, a lon
   assert.equal(describeApiError({}), '');
   assert.equal(describeApiError(undefined), '');
   assert.equal(describeApiError({ error: {} }), '');
+  // webhooks/v1: the code and message are not under `error`.
+  assert.equal(
+    describeApiError({ code: 'WH009', message: 'webhook limit reached for this application' }),
+    'webhook limit reached for this application (code WH009)',
+  );
+  assert.equal(
+    describeApiError({ error: { code: 21, message: 'Invalid\r\n  mode' } }),
+    'Invalid mode (code 21)',
+  );
   const long = describeApiError({ error: 'x'.repeat(500) });
   assert.equal(long, `${'x'.repeat(200)}…`);
 });
