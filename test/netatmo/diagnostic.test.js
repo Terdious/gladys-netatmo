@@ -259,6 +259,19 @@ test('a typed module not created in Gladys: by name (accents, case) or by Netatm
   );
 });
 
+test('a heated module: the homesdata + homestatus entry of its room, setting time included', async () => {
+  const room = netatmo.state.homeStatuses['home-1'].home.rooms.find((r) => r.id === 'room-2');
+  room.therm_setpoint_start_time = 1797914706;
+  const report = await run({ device_ref: 'valve-1' });
+  assert.match(report, /Module valve-1\n {2}Type: NRV/);
+  assert.match(
+    report,
+    /\n {2}room \(homesdata \+ homestatus\): \{"id":"room-2",.*"therm_setpoint_temperature":19,.*"therm_setpoint_mode":"manual",.*"therm_setpoint_start_time":1797914706/,
+  );
+  // A module with no room (the relay) has no room line.
+  assert.ok(!(await run({ device_ref: 'plug-1' })).includes('room (homesdata + homestatus)'));
+});
+
 test('the picked device wins over the typed one; a family off and an unknown type are said', async () => {
   const both = await run({ device: ext('therm-1'), device_ref: 'Serrure' });
   assert.match(both, /Module therm-1\n/);

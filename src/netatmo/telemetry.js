@@ -61,6 +61,7 @@ import { UPDATE_MAPPINGS } from './updateMappings.js';
 import { readValues } from './deviceMapping.js';
 import { createCameraImages, buildLiveUrl } from './camera.js';
 import { createBticinoDiagnostic } from './bticino.js';
+import { createRoomSetpointTrace } from './roomSetpointTrace.js';
 
 const logger = createLogger({ name: 'netatmo-telemetry' });
 
@@ -118,6 +119,7 @@ export function createTelemetry({
   fetchImpl = fetch,
   onDegradedChange = () => {},
   bticinoDiagnostic = createBticinoDiagnostic(),
+  roomSetpointTrace = createRoomSetpointTrace(),
   webRtc = null,
   eventsPoll = null,
   thermostatRefreshDelaysMs = THERMOSTAT_REFRESH_DELAYS_MS,
@@ -314,6 +316,14 @@ export function createTelemetry({
       } catch (err) {
         logger.debug(`BTicino diagnostic log failed: ${err.message}`);
       }
+    }
+    // What Netatmo reports for each heated room, logged on change (forum:
+    // an older setpoint reported again after a command). Logging only, and
+    // never allowed to break a load.
+    try {
+      roomSetpointTrace.observe(rawDevices);
+    } catch (err) {
+      logger.debug(`Room setpoint trace failed: ${err.message}`);
     }
     for (const rawDevice of rawDevices) {
       const id = netatmoId(rawDevice);
