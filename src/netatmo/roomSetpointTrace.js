@@ -67,6 +67,9 @@ function describe(report) {
 export function createRoomSetpointTrace({ logger = defaultLogger } = {}) {
   // Last report per room, by `homeId:roomId`.
   const lastReports = new Map();
+  // Newest setting time seen on a manual report, per room: a report without
+  // a setting time in between must not hide an older value reported again.
+  const newestManualStarts = new Map();
 
   /**
    * Log the rooms whose reported setpoint, mode or setting time changed
@@ -94,6 +97,11 @@ export function createRoomSetpointTrace({ logger = defaultLogger } = {}) {
       const label = `Room "${room.name ?? room.id}" (${room.id})`;
       const previous = lastReports.get(key);
       lastReports.set(key, report);
+      const isManual = report.mode === NETATMO_SETPOINT_MODES.MANUAL;
+      const newestManualStart = newestManualStarts.get(key);
+      if (isManual && report.start !== undefined && !(newestManualStart >= report.start)) {
+        newestManualStarts.set(key, report.start);
+      }
       if (!previous) {
         logger.debug(`${label} setpoint reported by Netatmo: ${describe(report)}`);
         continue;
@@ -108,17 +116,19 @@ export function createRoomSetpointTrace({ logger = defaultLogger } = {}) {
       // Only a manual setpoint can be an older value reported again: a room
       // back on its schedule (`home`, the home's `away` / `hg`...) reports the
       // start of its slot, which may well precede the manual setpoint it ends.
+      // A manual setpoint really set later always has a newer setting time.
       const older =
-        report.mode === NETATMO_SETPOINT_MODES.MANUAL &&
-        previous.start !== undefined &&
+        isManual &&
+        newestManualStart !== undefined &&
         report.start !== undefined &&
-        report.start < previous.start;
+        report.start < newestManualStart;
       const line =
         `${label} setpoint reported by Netatmo: ${previous.temperature} -> ${describe(report)}` +
         ` (was ${describe(previous)})`;
       if (older) {
         logger.warn(
-          `${line} — this setpoint was set BEFORE the one reported last: Netatmo reported an older value again`,
+          `${line} — this setpoint was set BEFORE the newest manual setpoint reported` +
+            ` (set at ${isoOf(newestManualStart)}): Netatmo reported an older value again`,
         );
       } else {
         logger.info(line);

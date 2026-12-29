@@ -88,8 +88,36 @@ test('an older setpoint reported again after a newer one is flagged', () => {
   assert.equal(lines.warn.length, 1);
   assert.match(
     lines.warn[0],
-    /^Room "Chambre" \(room-2\) setpoint reported by Netatmo: 18 -> 17 °C, mode manual, set at 2026-12-21T19:45:02Z \(was 18 °C, mode manual, set at 2026-12-22T04:45:06Z\) — this setpoint was set BEFORE the one reported last/,
+    /^Room "Chambre" \(room-2\) setpoint reported by Netatmo: 18 -> 17 °C, mode manual, set at 2026-12-21T19:45:02Z \(was 18 °C, mode manual, set at 2026-12-22T04:45:06Z\) — this setpoint was set BEFORE the newest manual setpoint reported \(set at 2026-12-22T04:45:06Z\)/,
   );
+});
+
+test('an older manual setpoint is flagged even after a report without setting time', () => {
+  // Review of #95 (Terdious): compared with the newest manual setting time
+  // seen, not with the previous report only.
+  const { lines, logger } = recorder();
+  const trace = createRoomSetpointTrace({ logger });
+  const manual = (temperature, start) =>
+    valve('valve-1', {
+      therm_setpoint_temperature: temperature,
+      therm_setpoint_mode: 'manual',
+      therm_setpoint_start_time: start,
+    });
+  trace.observe([manual(17, EVENING)]);
+  trace.observe([manual(18, MORNING)]);
+  trace.observe([
+    valve('valve-1', { therm_setpoint_temperature: 19, therm_setpoint_mode: 'home' }),
+  ]);
+  trace.observe([manual(17, EVENING)]);
+  assert.equal(lines.info.length, 2);
+  assert.equal(lines.warn.length, 1);
+  assert.match(
+    lines.warn[0],
+    /19 -> 17 °C, mode manual, set at 2026-12-21T19:45:02Z .*set BEFORE the newest manual setpoint reported \(set at 2026-12-22T04:45:06Z\)/,
+  );
+  // A manual setpoint really set later is never flagged.
+  trace.observe([manual(18, MORNING + 60)]);
+  assert.equal(lines.warn.length, 1);
 });
 
 test('a return to the schedule with an older setting time is an info line, not a warning', () => {
