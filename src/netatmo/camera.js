@@ -27,25 +27,17 @@ const PING_TIMEOUT_MS = 5 * 1000;
 const SNAPSHOT_TIMEOUT_MS = 20 * 1000;
 
 // POST /camera/image accepts at most 150 KB (MAX_CAMERA_IMAGE_SIZE, measured
-// on the FULL `image/jpg;base64,...` string). The core used to mount the host
-// API behind the DEFAULT 100 KB `express.json()` parser, so a body between
-// ~100 and 150 KB died with a 413 before reaching the route — this shipped
-// with a 96 KB workaround. The core now parses the host API with a dedicated
-// 20 MB bound (jsonBodyMiddleware), so the application bound is the only one
-// left for this route. The raw JPEG budget accounts for the base64 expansion
-// (4/3) and the prefix.
+// on the FULL `image/jpg;base64,...` string): the only bound left. The raw
+// JPEG budget accounts for the base64 expansion (4/3) and the prefix.
 //
-// The budget is nevertheless held at 72 KB, for another route: the Devices
-// tab of an external integration saves a device (name, room) by posting the
-// WHOLE device to POST /api/v1/device, the image of its camera feature
-// included, and that route keeps the default 100 KB parser. A camera whose
-// image weighs more than ~85 KB could not be saved at all (413, forum
-// report). 72 KB leaves room for the other features and params of the
-// richest camera (NOC: 13 features). Back to 150 KB once the device page
-// stops posting the states (GladysAssistant/Gladys#3228) is in the minimum
-// Gladys version.
+// This needs Gladys 5.3.0 (the manifest minimum, checked by the manifest
+// test). Before it, the Devices tab saved a device (name, room) by posting it
+// whole, image of its camera feature included, to a route bounded to 100 KB: a
+// camera whose image weighed more than ~85 KB could not be saved (413), and
+// the budget was held at 72 KB. 5.3.0 saves a device without its states
+// (GladysAssistant/Gladys#3228).
 const IMAGE_PREFIX = 'image/jpg;base64,';
-export const MAX_IMAGE_STRING_SIZE = 72 * 1024;
+export const MAX_IMAGE_STRING_SIZE = 150 * 1024;
 export const MAX_RAW_JPEG_SIZE = Math.floor(
   ((MAX_IMAGE_STRING_SIZE - IMAGE_PREFIX.length) * 3) / 4,
 );

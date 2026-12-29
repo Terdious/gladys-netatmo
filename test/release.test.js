@@ -1,7 +1,7 @@
 // -----------------------------------------------------------------------------
-// Release helpers (.github/scripts/release.mjs). The release commit is pushed
-// straight to the default branch, so what it writes must pass the same
-// Prettier check as any pull request: these tests run the helpers on the
+// Release helpers (.github/scripts/release.mjs). The CI does not run
+// by itself on the release pull request, so what it writes must pass the
+// Prettier check of the default branch: these tests run the helpers on the
 // repository's real manifest and changelog and format the result.
 // -----------------------------------------------------------------------------
 

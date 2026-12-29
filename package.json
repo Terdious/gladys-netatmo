@@ -1,6 +1,6 @@
 {
   "name": "gladys-netatmo",
-  "version": "2.6.3",
+  "version": "2.6.4",
   "private": true,
   "description": "Netatmo external integration for Gladys Assistant (weather stations, thermostats, cameras).",
   "type": "module",
@@ -23,7 +23,7 @@
     "@eslint/js": "^10.0.1",
     "eslint": "^10.17.0",
     "eslint-config-prettier": "^10.2.0",
-    "globals": "^17.15.0",
+    "globals": "^17.15.1",
     "prettier": "^3.10.3",
     "ws": "^8.23.4"
   },

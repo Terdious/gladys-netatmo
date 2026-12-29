@@ -186,9 +186,9 @@ frame is never dropped.
 
 ## Installation & updates
 
-Requires **Gladys Assistant 5.2.0 or later** (`gladys_version` in the
-manifest): the heating mode is a thermostat preset, a feature type Gladys knows
-since 5.2.0.
+Requires **Gladys Assistant 5.3.0 or later** (`gladys_version` in the
+manifest): camera images use the whole 150 KB Gladys accepts, and older
+versions cannot save a camera from the Devices tab with an image that size.
 
 The integration is listed in the Gladys integration catalog (categories
 _Climate_, _Security_ and _Environment_): open
@@ -279,8 +279,9 @@ Describe each change under `## [Unreleased]` in [`CHANGELOG.md`](CHANGELOG.md).
 A release is cut from **Actions → Release → Run workflow** (patch / minor /
 major): it refuses an empty `[Unreleased]` section, bumps `package.json` and
 the manifest (`version` + `docker_image`, Prettier layout kept), rolls the
-changelog, tags `vX.Y.Z`, publishes the image and the GitHub Release (the
-changelog section, then GitHub's "What's Changed" and "Full Changelog"). Dependabot keeps the SDK and the GitHub Actions
+changelog and opens the release pull request. Merging it tags `vX.Y.Z`,
+publishes the image and the GitHub Release (the changelog section, then
+GitHub's "What's Changed" and "Full Changelog"). Dependabot keeps the SDK and the GitHub Actions
 up to date.
 
 The e2e test runs the real SDK client against a fake Gladys core and a fake

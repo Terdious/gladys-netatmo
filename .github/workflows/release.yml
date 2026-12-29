@@ -1,22 +1,34 @@
 # -----------------------------------------------------------------------------
 # Cut a new release — entirely from the GitHub UI, no local tooling needed.
 #
-# In GitHub: Actions -> Release -> "Run workflow" -> pick patch / minor / major.
+# In GitHub: Actions -> Release -> "Run workflow" -> pick patch / minor / major,
+# then approve and merge the pull request it opens.
 #
-# What it does, in one run:
-#   1. computes the next semver from `package.json` (npm version rules);
-#   2. writes it into `package.json`, `package-lock.json` AND the manifest
-#      (`gladys-assistant-integration.json`: both `version` and the
-#      `docker_image` tag, so the indexer and the image stay in lockstep —
-#      with the sub-containers that run that same image);
-#   3. moves the `## [Unreleased]` section of `CHANGELOG.md` under the version;
-#   4. commits the bump and pushes the `vX.Y.Z` tag;
-#   5. calls build.yml to publish the multi-arch image (`:X.Y.Z` + `:latest`);
-#   6. calls github-release.yml to publish the GitHub Release of the tag.
+# The default branch only takes changes through an approved pull request (the
+# `protection-main` ruleset), so a release goes in two runs:
+#
+#   1. "Run workflow" (job `prepare`):
+#      - computes the next semver from `package.json` (npm version rules);
+#      - writes it into `package.json`, `package-lock.json` AND the manifest
+#        (`gladys-assistant-integration.json`: both `version` and the
+#        `docker_image` tag, so the indexer and the image stay in lockstep —
+#        with the sub-containers that run that same image);
+#      - moves the `## [Unreleased]` section of `CHANGELOG.md` under the version;
+#      - opens the pull request of that commit, branch `release-X.Y.Z`.
+#   2. The push to the default branch (job `tag`): when the version of
+#      `package.json` has no tag yet, tags the commit that brought it, then
+#      calls build.yml (multi-arch image `:X.Y.Z` + `:latest`) and
+#      github-release.yml (GitHub Release). Any other push stops there.
 #
 # Why call build.yml and github-release.yml instead of relying on the tag push:
 # a tag pushed with the default GITHUB_TOKEN does NOT trigger other workflows,
-# so we invoke them ourselves. No personal access token to create.
+# so we invoke them ourselves. No personal access token to create. For the same
+# reason the CI does not run by itself on the pull request: its content is
+# generated, and the CI runs on the default branch once merged.
+#
+# Opening the pull request needs Settings -> Actions -> General -> "Allow GitHub
+# Actions to create and approve pull requests". Without it the branch is pushed
+# all the same, and the run summary links to the page that opens it by hand.
 # -----------------------------------------------------------------------------
 name: Release
 
@@ -32,14 +44,25 @@ on:
           - patch
           - minor
           - major
+  push:
+    branches:
+      - master
+
+# Two merges in a row must not tag the same version twice.
+concurrency:
+  group: release-${{ github.event_name }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
 
 jobs:
   prepare:
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     permissions:
-      contents: write # commit the version bump and push the tag
-    outputs:
-      version: ${{ steps.bump.outputs.version }}
+      contents: write # push the release branch
+      pull-requests: write # open its pull request
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -76,35 +99,86 @@ jobs:
 
           echo "version=${new_version}" >> "$GITHUB_OUTPUT"
 
-      # Note: if the branch you release from is protected against direct pushes,
-      # GitHub rejects the push below (the default GITHUB_TOKEN cannot bypass
-      # branch protection). Allow GitHub Actions to bypass the rule, or release
-      # from an unprotected branch.
-      - name: Commit, tag and push
+      - name: Push the release branch and open its pull request
         env:
           VERSION: ${{ steps.bump.outputs.version }}
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
+          branch="release-${VERSION}"
           git config user.name  "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
+          git switch -c "$branch"
           git add package.json package-lock.json gladys-assistant-integration.json
           if [ -f CHANGELOG.md ]; then git add CHANGELOG.md; fi
           git commit -m "chore(release): ${VERSION}"
-          git tag -a "v${VERSION}" -m "Release ${VERSION}"
+          git push origin "HEAD:refs/heads/${branch}"
 
-          git push origin "HEAD:${GITHUB_REF_NAME}"
-          git push origin "v${VERSION}"
+          body="${RUNNER_TEMP}/body.md"
+          {
+            echo "Merging this pull request publishes ${VERSION}: tag, Docker image and GitHub Release."
+            echo ""
+            if [ -f CHANGELOG.md ]; then
+              node .github/scripts/release.mjs notes "$VERSION" < CHANGELOG.md
+            fi
+          } > "$body"
+          if url="$(gh pr create --base "$GITHUB_REF_NAME" --head "$branch" \
+            --title "chore(release): ${VERSION}" --body-file "$body")"; then
+            echo "Release pull request to approve and merge: ${url}" >> "$GITHUB_STEP_SUMMARY"
+          else
+            compare="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/compare/${GITHUB_REF_NAME}...${branch}?expand=1"
+            echo "::warning::GitHub Actions may not open pull requests here: open it from ${compare}"
+            echo "Open the release pull request by hand: ${compare}" >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+  # The merged version, when it has no tag yet.
+  tag:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # push the tag
+    outputs:
+      version: ${{ steps.tag.outputs.version }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # the tags, and the commit that brought the version
+
+      - name: Tag the version of package.json, unless it is tagged already
+        id: tag
+        run: |
+          set -euo pipefail
+          version="$(jq -r .version package.json)"
+          if git rev-parse -q --verify "refs/tags/v${version}" > /dev/null; then
+            echo "v${version} is already tagged: nothing to release."
+            exit 0
+          fi
+          # Not HEAD: what was merged since then is not in the version's notes.
+          commit="$(git log --first-parent -m -1 --format=%H \
+            -S"\"version\": \"${version}\"" -- package.json)"
+          if [ -z "$commit" ]; then
+            echo "::error::No commit of this branch brings the version ${version}."
+            exit 1
+          fi
+          git config user.name  "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git tag -a "v${version}" -m "Release ${version}" "$commit"
+          git push origin "refs/tags/v${version}"
+          echo "version=${version}" >> "$GITHUB_OUTPUT"
 
   # Build and publish the image for the version we just tagged.
   build:
-    needs: prepare
+    needs: tag
+    if: needs.tag.outputs.version != ''
     uses: ./.github/workflows/build.yml
     permissions:
       contents: read
       packages: write
     with:
-      version: ${{ needs.prepare.outputs.version }}
+      version: ${{ needs.tag.outputs.version }}
 
   # Publish the GitHub Release of the new tag, once its image exists: the
   # Gladys Supervision page links each version to the repository's releases.

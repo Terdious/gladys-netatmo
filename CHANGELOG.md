@@ -25,6 +25,31 @@ the notes of the version's GitHub Release.
 
 ### Changed
 
+- **Gladys 5.3.0 or later is required.** An older Gladys keeps the version of
+  the integration it has: update Gladys first.
+- **Sharper camera images**: an image can weigh up to 150 KB again (72 KB since
+  2.6.1), so heavy snapshots are compressed less, or not at all. The limit was
+  there because older Gladys versions could not save a camera with a larger
+  image from the Devices tab; Gladys 5.3.0 fixed it.
+- **Documentation: migrating from the built-in Netatmo integration** (en, fr,
+  de, es) now says that Gladys will remove the built-in integration in early
+  2027, and that devices can no longer be added to it since Gladys 5.3.7.
+
+### Fixed
+
+- **A room Netatmo refuses to switch off no longer costs five calls** with the
+  setpoint duration "No end": Netatmo answers `Invalid mode` with the same code
+  (21) as an endtime it does not accept, so the integration tried four shorter
+  durations, then none, with misleading "refused an endtime" warnings. A
+  refusal that names another parameter now fails at once, with its reason.
+- The reason of a refused Netatmo request always fits one log line, also reads
+  the error format of the webhook endpoint, and carries the error code for the
+  account connection too.
+
+## [2.6.4] - 2026-12-28
+
+### Changed
+
 - A room setpoint sent from Gladys is re-read 3, 10 and 30 seconds after
   Netatmo acknowledged it, stopping as soon as `homestatus` reports it: the
   relay reaches the thermostat or valve after the cloud answered, so a single
@@ -36,6 +61,14 @@ the notes of the version's GitHub Release.
   `schedule`, matched on `event_type` like pyatmo) re-reads the state on the
   same 3 / 10 / 30 s ladder instead of a single refresh after 2 seconds, so a
   change made from the Netatmo app is not missed when the relay lags.
+
+### Fixed
+
+- **A command Netatmo refuses now says why** (forum report: switching a room
+  off from Gladys failed with "Netatmo API /api/setroomthermpoint answered 400"
+  and nothing more). The error now carries the reason and the code Netatmo
+  returns, for example `answered 400: Invalid mode (code 21)`, in the
+  integration logs, the Gladys logs, the dashboard widgets and the scenes.
 
 ## [2.6.3] - 2026-10-22
 
@@ -624,7 +657,8 @@ the notes of the version's GitHub Release.
 - First stable release: OAuth2 connection, Weather and Energy devices,
   thermostat setpoint, cameras (image, monitoring, live stream).
 
-[Unreleased]: https://github.com/Terdious/gladys-netatmo/compare/v2.6.3...HEAD
+[Unreleased]: https://github.com/Terdious/gladys-netatmo/compare/v2.6.4...HEAD
+[2.6.4]: https://github.com/Terdious/gladys-netatmo/compare/v2.6.3...v2.6.4
 [2.6.3]: https://github.com/Terdious/gladys-netatmo/compare/v2.6.2...v2.6.3
 [2.6.2]: https://github.com/Terdious/gladys-netatmo/compare/v2.6.1...v2.6.2
 [2.6.1]: https://github.com/Terdious/gladys-netatmo/compare/v2.6.0...v2.6.1
