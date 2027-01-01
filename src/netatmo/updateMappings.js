@@ -173,9 +173,14 @@ export function roomOperatingState(deviceNetatmo) {
 /**
  * What the room does (issue #77), THERMOSTAT_MODE: OFF when its setpoint mode
  * is `off`, HEATING for any other one (schedule, manual, boost, away, frost
- * guard). Nothing when homestatus reports no setpoint mode.
+ * guard), OFF for a room "off by Gladys" (valves only, see setValue.js).
+ * Nothing when homestatus reports no setpoint mode.
  */
 function roomMode(deviceNetatmo) {
+  // A room of valves only that Gladys switched off (Netatmo cannot): off.
+  if (deviceNetatmo.room?.off_by_gladys === true) {
+    return THERMOSTAT_MODE.OFF;
+  }
   const mode = deviceNetatmo.room?.therm_setpoint_mode;
   if (typeof mode !== 'string' || mode === '') {
     return undefined;

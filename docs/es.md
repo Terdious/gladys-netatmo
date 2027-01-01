@@ -372,7 +372,7 @@ siguiente actualización. Una consigna, un modo o una programación cambiados
 desde la aplicación Netatmo se vuelven a leer de la misma forma con los webhooks
 de Gladys Plus.
 
-Dos cosas más:
+Tres cosas más:
 
 - una habitación **apagada** desde la aplicación Netatmo vuelve a encenderla
   Gladys en su siguiente pasada cuando su programación pide calor: deténgala
@@ -380,7 +380,14 @@ Dos cosas más:
 - mientras una habitación está apagada, una consigna enviada desde Gladys
   (página del dispositivo, escena) no se transmite a Netatmo — una consigna
   manual volvería a encender la habitación. Vuelva a encender primero la
-  habitación con su **Thermostat mode**.
+  habitación con su **Thermostat mode**;
+- Netatmo solo apaga una habitación con **termostato**. Una habitación que solo
+  tiene válvulas no puede apagarse: Gladys la muestra apagada de todos modos, y
+  es la consigna antihielo que el servicio Termostato envía con la parada
+  (ventana abierta, tramo Apagado) la que corta su calefacción — la aplicación
+  Netatmo muestra entonces la habitación en manual a esa temperatura. En cuanto
+  Gladys vuelve a encender la habitación, sigue de nuevo las consignas de
+  Gladys.
 
 ---
 

@@ -372,14 +372,20 @@ encore une autre consigne après 30 secondes, c'est elle qui s'affiche au
 rafraîchissement suivant. Une consigne, un mode ou un planning changé depuis
 l'application Netatmo est relu de la même façon avec les webhooks Gladys Plus.
 
-Deux choses encore :
+Trois choses encore :
 
 - une pièce **éteinte** depuis l'application Netatmo est rallumée par Gladys à
   son passage suivant quand sa programmation demande de chauffer : arrêtez-la
   plutôt depuis Gladys (bouton d'arrêt, créneau Arrêt) ;
 - tant qu'une pièce est éteinte, une consigne envoyée depuis Gladys (page de
   l'appareil, scène) n'est pas transmise à Netatmo — une consigne manuelle
-  rallumerait la pièce. Rallumez d'abord la pièce avec son **Thermostat mode**.
+  rallumerait la pièce. Rallumez d'abord la pièce avec son **Thermostat mode** ;
+- Netatmo n'éteint qu'une pièce équipée d'un **thermostat**. Une pièce qui n'a
+  que des vannes ne peut pas l'être : Gladys l'affiche quand même éteinte, et
+  c'est la consigne hors-gel envoyée par le service Thermostat avec l'arrêt
+  (fenêtre ouverte, créneau Arrêt) qui coupe sa chauffe — l'application
+  Netatmo montre alors la pièce en manuel à cette température. Dès que Gladys
+  rallume la pièce, elle suit de nouveau les consignes de Gladys.
 
 ---
 

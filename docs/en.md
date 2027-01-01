@@ -343,14 +343,20 @@ Netatmo still reports another setpoint after 30 seconds, that one shows at the
 next refresh. A setpoint, mode or schedule changed from the Netatmo app is
 re-read the same way with the Gladys Plus webhooks.
 
-Two more things to know:
+Three more things to know:
 
 - a room switched **off** from the Netatmo app is switched back on by Gladys
   at its next pass when its schedule wants heat: stop it from Gladys instead
   (stop button, Off slot);
 - while a room is off, a setpoint sent from Gladys (device page, scene) is not
   sent to Netatmo — a manual setpoint would switch the room back on. Switch
-  the room back on with its **Thermostat mode** first.
+  the room back on with its **Thermostat mode** first;
+- Netatmo switches off only a room with a **thermostat**. A room with valves
+  only cannot be: Gladys shows it off all the same, and the frost protection
+  setpoint the Thermostat service sends with the stop (window open, Off slot)
+  is what stops its heating — the Netatmo app then shows the room in manual at
+  that temperature. Once Gladys switches the room back on, it follows the
+  Gladys setpoints again.
 
 ---
 

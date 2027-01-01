@@ -20,7 +20,10 @@
 //   - room thermostat mode (issue #77): POST /api/setroomthermpoint mode
 //     `off` (OFF) or `home` (HEATING, back to the room's schedule), skipped
 //     when the room is already in that mode; a setpoint reaching a room that
-//     is off is not sent (a `manual` setpoint would switch the room back on);
+//     is off is not sent (a `manual` setpoint would switch the room back on).
+//     Netatmo switches off only a room with a thermostat: a room of valves
+//     only is "off by Gladys" instead — shown off, its heating stopped by the
+//     frost protection setpoint the Thermostat service sends right after;
 //   - BTicino staircase / outdoor light (BNSL, issue #59): POST /api/setstate
 //     `on` through its bridge (the BNCX door entry). Netatmo never reports
 //     the light state back: the commanded value is published once Netatmo
@@ -70,6 +73,19 @@ export function getDeviceParam(device, name) {
 
 function isScopeError(err) {
   return err.status === 403 && err.body?.error?.code === 13;
+}
+
+/**
+ * Netatmo refusing `off` for a room with no thermostat (valves only): "OFF
+ * mode can only be applied on thermostat room" (HTTP 400, code 21).
+ */
+export function isOffRefusedWithoutThermostat(err) {
+  const message = err?.body?.error?.message;
+  return (
+    err?.status === 400 &&
+    typeof message === 'string' &&
+    /OFF mode can only be applied on thermostat room/i.test(message)
+  );
 }
 
 /** Rethrow a Netatmo error, a missing write scope with an actionable message. */
@@ -248,13 +264,30 @@ async function setBticinoLight({ gladys, client }, { device, feature, value }, h
  * write the mode on every pass. No refresh: the setpoint the room's schedule
  * gives could be read before the setpoint Gladys sends right after, and look
  * like a change made on the thermostat; the next cycle reports the new mode.
+ *
+ * Netatmo switches off only a room with a thermostat. A room of valves only
+ * is refused: the room is then "off by Gladys" (`markRoomOffByGladys`) — its
+ * mode reads OFF until Gladys switches it back on, and the frost protection
+ * setpoint the Thermostat service sends right after the mode (Gladys spec
+ * thermostat.md C.0) is what stops its heating. Without it, the refused
+ * command would not be saved, and the Thermostat service would send it again
+ * at every pass.
  */
 async function setRoomMode(
-  { client, patchRoom },
+  { client, patchRoom, markRoomOffByGladys },
   { homeId, roomId, room, setpointMode, externalId },
 ) {
   const current = room?.therm_setpoint_mode;
   const isOff = (mode) => mode === NETATMO_SETPOINT_MODES.OFF;
+  if (room?.off_by_gladys === true) {
+    if (isOff(setpointMode)) {
+      logger.debug(`Room ${roomId} already off by Gladys: nothing to send for ${externalId}`);
+      return;
+    }
+    // Back on: the room runs on the setpoints Gladys sends, as before.
+    markRoomOffByGladys?.(homeId, roomId, false);
+    logger.info(`Room ${roomId} (no thermostat) switched back on by Gladys`);
+  }
   if (typeof current === 'string' && current !== '' && isOff(current) === isOff(setpointMode)) {
     logger.debug(`Room ${roomId} already "${current}": nothing to send for ${externalId}`);
     return;
@@ -262,6 +295,14 @@ async function setRoomMode(
   try {
     await client.setRoomThermpoint({ homeId, roomId, mode: setpointMode });
   } catch (err) {
+    if (isOff(setpointMode) && isOffRefusedWithoutThermostat(err) && markRoomOffByGladys) {
+      markRoomOffByGladys(homeId, roomId, true);
+      logger.info(
+        `Room ${roomId} has no thermostat: Netatmo cannot switch it off, so it is off by Gladys` +
+          ' (its frost protection setpoint stops the heating) until Gladys switches it back on',
+      );
+      return;
+    }
     rethrowScopeError(err);
   }
   // Netatmo acked: the commands that follow (the setpoint the Thermostat
@@ -340,12 +381,13 @@ function withModel(gladys, getRawDevice, device) {
 /**
  * Apply a user command on a Netatmo device.
  * @param {object} deps `{gladys, client, refresh?, scheduleRefresh?,
- * getRawDevice?, patchRoom?, rememberState?, awaitSetpoint?, setpointDuration?,
- * getHomes?, now?}` SDK instance, Netatmo API client, the immediate refresh
+ * getRawDevice?, patchRoom?, markRoomOffByGladys?, rememberState?, awaitSetpoint?,
+ * setpointDuration?, getHomes?, now?}` SDK instance, Netatmo API client, the immediate refresh
  * after a heating mode or floodlight change, the delayed refresh to arm after
  * a shutter or Legrand command (`(delayMs?, key?)`), the last raw Netatmo
  * payload of a module (by id), the patch of a room's last payload after a
- * room mode command, the telemetry dedup update after a Legrand command
+ * room mode command, the "off by Gladys" mark of a room Netatmo cannot switch
+ * off (`(homeId, roomId, off)`), the telemetry dedup update after a Legrand command
  * (`(featureExternalId, state)`), the re-reads until Netatmo reports a sent
  * room setpoint (`(featureExternalId, state)`), the `setpoint_duration`
  * setting, the home summaries (the schedule of `next_change`) and the clock
@@ -361,6 +403,7 @@ export async function setDeviceValue(
     scheduleRefresh,
     getRawDevice,
     patchRoom,
+    markRoomOffByGladys,
     rememberState,
     awaitSetpoint,
     setpointDuration,
@@ -523,7 +566,7 @@ export async function setDeviceValue(
   if (feature.type === DEVICE_FEATURE_TYPES.THERMOSTAT.MODE) {
     const setpointMode = transform(value);
     await setRoomMode(
-      { client, patchRoom },
+      { client, patchRoom, markRoomOffByGladys },
       { homeId, roomId, room, setpointMode, externalId: feature.external_id },
     );
     return;

@@ -372,7 +372,7 @@ Thermostat-Dienst halten ihn für eine manuelle Abweichung. Meldet Netatmo nach
 Aktualisierung. Ein in der Netatmo-App geänderter Sollwert, Modus oder Zeitplan
 wird mit den Gladys-Plus-Webhooks genauso erneut gelesen.
 
-Noch zwei Dinge:
+Noch drei Dinge:
 
 - ein in der Netatmo-App **ausgeschalteter** Raum wird von Gladys beim nächsten
   Durchlauf wieder eingeschaltet, wenn ihr Zeitplan Wärme verlangt: Stoppe ihn
@@ -380,7 +380,13 @@ Noch zwei Dinge:
 - solange ein Raum aus ist, wird ein in Gladys gesetzter Sollwert
   (Geräteseite, Szene) nicht an Netatmo gesendet — ein manueller Sollwert
   würde den Raum wieder einschalten. Schalte den Raum zuerst mit seinem
-  **Thermostat mode** wieder ein.
+  **Thermostat mode** wieder ein;
+- Netatmo schaltet nur einen Raum mit **Thermostat** aus. Ein Raum nur mit
+  Ventilen kann es nicht: Gladys zeigt ihn trotzdem als aus, und der
+  Frostschutz-Sollwert, den der Thermostat-Dienst mit dem Stopp sendet
+  (Fenster offen, Aus-Zeitfenster), beendet das Heizen — die Netatmo-App zeigt
+  den Raum dann manuell auf dieser Temperatur. Sobald Gladys den Raum wieder
+  einschaltet, folgt er wieder den Gladys-Sollwerten.
 
 ---
 

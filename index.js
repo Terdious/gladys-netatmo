@@ -301,6 +301,8 @@ export function setupIntegration(
           scheduleRefresh: (delayMs, key) => telemetry.scheduleRefresh(config, delayMs, key),
           getRawDevice: (id) => telemetry.getRawDevice(id),
           patchRoom: (homeId, roomId, patch) => telemetry.patchRoom(homeId, roomId, patch),
+          markRoomOffByGladys: (homeId, roomId, off) =>
+            telemetry.markRoomOffByGladys(homeId, roomId, off),
           setpointDuration: config.setpoint_duration,
           getHomes: () => telemetry.getHomes(),
           rememberState: (featureExternalId, state) => {

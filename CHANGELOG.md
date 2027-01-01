@@ -24,6 +24,15 @@ the notes of the version's GitHub Release.
 
 ### Fixed
 
+- **A room with valves only can be stopped from Gladys** (forum report: an open
+  window logged a failed command every time). Netatmo switches off only a room
+  with a thermostat, and refuses `off` for the others ("OFF mode can only be
+  applied on thermostat room"). Such a room is now off by Gladys: the command
+  succeeds, the room reads off until Gladys switches it back on, and the frost
+  protection setpoint the Thermostat service sends with the stop is what stops
+  its heating. Before, the refused command was not saved, so the Thermostat
+  service sent it again at every pass, each time with a warning.
+
 - **A room Netatmo refuses to switch off no longer costs five calls** with the
   setpoint duration "No end": Netatmo answers `Invalid mode` with the same code
   (21) as an endtime it does not accept, so the integration tried four shorter
