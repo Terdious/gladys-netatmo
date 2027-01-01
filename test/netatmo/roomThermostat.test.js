@@ -80,6 +80,8 @@ function command(device, suffix, value) {
       client,
       getRawDevice: (id) => telemetry.getRawDevice(id),
       patchRoom: (homeId, roomId, patch) => telemetry.patchRoom(homeId, roomId, patch),
+      markRoomOffByGladys: (homeId, roomId, off) =>
+        telemetry.markRoomOffByGladys(homeId, roomId, off),
     },
     { device, feature: featureOf(device, suffix), value },
   );
@@ -342,6 +344,61 @@ test('stop then start as the Thermostat service writes them: the room stays off,
   await telemetry.refreshValues(ENERGY_ONLY);
   assert.deepEqual(stateOf(`${VALVE}:room_mode`), [1, 0, 1]);
   assert.deepEqual(stateOf(`${VALVE}:therm_setpoint_temperature`), [19, 21]);
+});
+
+// What Netatmo answers `off` for a room of valves only (forum, JKBS64).
+const OFF_WITHOUT_THERMOSTAT = {
+  status: 400,
+  body: { error: { code: 21, message: 'OFF mode can only be applied on thermostat room' } },
+};
+
+test('a room of valves only: off by Gladys, the frost setpoint stops it, then back on', async () => {
+  await discover();
+  const valve = deviceOf(VALVE);
+  // Window open: OFF is refused by Netatmo, the command succeeds all the same
+  // (Gladys saves OFF, the Thermostat service does not send it again).
+  netatmo.state.failSetpointWith = OFF_WITHOUT_THERMOSTAT;
+  await command(valve, 'room_mode', 0);
+  netatmo.state.failSetpointWith = null;
+  // The frost protection setpoint that follows is sent: it stops the heating.
+  await command(valve, 'therm_setpoint_temperature', 7);
+  assert.deepEqual(netatmo.state.setpointRequests, [
+    { home_id: 'home-1', room_id: 'room-2', mode: 'off' },
+    { home_id: 'home-1', room_id: 'room-2', mode: 'manual', temp: '7' },
+  ]);
+  // OFF again (the next pass): nothing sent.
+  await command(valve, 'room_mode', 0);
+  assert.equal(netatmo.state.setpointRequests.length, 2);
+
+  // The next loads read the room manual at 7 °C: its mode stays OFF.
+  telemetry.forgetPublished(`${VALVE}:room_mode`);
+  await telemetry.refreshValues(ENERGY_ONLY);
+  await telemetry.refreshValues(ENERGY_ONLY);
+  assert.deepEqual(stateOf(`${VALVE}:room_mode`), [1, 0]);
+
+  // Window closed: HEATING clears the mark (the room is manual, not off:
+  // nothing to send), then the Gladys setpoint.
+  await command(valve, 'room_mode', 1);
+  await command(valve, 'therm_setpoint_temperature', 19);
+  assert.deepEqual(netatmo.state.setpointRequests.slice(2), [
+    { home_id: 'home-1', room_id: 'room-2', mode: 'manual', temp: '19' },
+  ]);
+  telemetry.forgetPublished(`${VALVE}:room_mode`);
+  await telemetry.refreshValues(ENERGY_ONLY);
+  assert.deepEqual(stateOf(`${VALVE}:room_mode`), [1, 0, 1]);
+});
+
+test('any other refusal of off still fails the command', async () => {
+  await discover();
+  netatmo.state.failSetpointWith = {
+    status: 400,
+    body: { error: { code: 21, message: 'Invalid mode' } },
+  };
+  await assert.rejects(command(deviceOf(VALVE), 'room_mode', 0), /answered 400: Invalid mode/);
+  netatmo.state.failSetpointWith = null;
+  // Not marked: the next OFF is sent again.
+  await command(deviceOf(VALVE), 'room_mode', 0);
+  assert.equal(netatmo.state.setpointRequests.length, 2);
 });
 
 test('a room switched off in the Netatmo app: the setpoint is not sent until it is back on', async () => {

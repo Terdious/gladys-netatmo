@@ -162,6 +162,8 @@ export function createTelemetry({
   // Every device of the account seen by a load, by Netatmo id: during an
   // outage, the devices a partial load misses still get a degraded badge.
   const knownDevices = new Map();
+  // Rooms Netatmo cannot switch off that Gladys switched off, `homeId:roomId`.
+  const roomsOffByGladys = new Set();
   // Consecutive loads in which each API family failed (`homes`, `energy`,
   // `weather`, `aircare`), and the degraded message currently reported (null when ok).
   const failedLoads = new Map();
@@ -306,6 +308,15 @@ export function createTelemetry({
       }
     }
     lastLoad = { ...result, at };
+    // A room Gladys switched off that Netatmo cannot switch off: the mark
+    // rides on the fresh payloads, for the mapping and the next commands.
+    if (roomsOffByGladys.size > 0) {
+      for (const rawDevice of rawDevices) {
+        if (rawDevice?.room?.id && roomsOffByGladys.has(`${rawDevice.home}:${rawDevice.room.id}`)) {
+          rawDevice.room.off_by_gladys = true;
+        }
+      }
+    }
     if (bticino) {
       // BTicino diagnostic log (issue #59): only present with the toggle on,
       // logged on change. Never allowed to break a load.
@@ -1018,6 +1029,26 @@ export function createTelemetry({
   }
 
   /**
+   * Mark a room "off by Gladys", or clear the mark: a room Netatmo cannot
+   * switch off (no thermostat, valves only) that Gladys switched off. Its
+   * mode reads OFF, at every load, until Gladys switches it back on; the
+   * mark is kept in memory only (a restart reads the room as Netatmo
+   * reports it, and the Thermostat service switches it off again).
+   * @param {string} homeId Netatmo home id
+   * @param {string} roomId Netatmo room id
+   * @param {boolean} off true to mark the room, false to clear the mark
+   */
+  function markRoomOffByGladys(homeId, roomId, off) {
+    const key = `${homeId}:${roomId}`;
+    if (off) {
+      roomsOffByGladys.add(key);
+    } else {
+      roomsOffByGladys.delete(key);
+    }
+    patchRoom(homeId, roomId, { off_by_gladys: off });
+  }
+
+  /**
    * Forget the last published state of a feature (issue #77): Gladys saved
    * the value of a command itself, so the next load must publish what Netatmo
    * reports even when it matches what this loop published before the command.
@@ -1082,6 +1113,7 @@ export function createTelemetry({
     getHomes,
     getRawDevice,
     patchRoom,
+    markRoomOffByGladys,
     forgetPublished,
     getAccount,
     getLastLoad,
